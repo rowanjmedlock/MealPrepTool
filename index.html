@@ -7,24 +7,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="PrepWeek">
 <title>Prep Week — Meal Prep System</title>
-<link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon-192.png">
-<meta name="theme-color" content="#D4603A">
-<style>
-  /* System font replacements — zero network dependency */
-  @font-face {
-    font-family: 'DM Sans';
-    src: local('SF Pro Text'), local('SF Pro'), local('-apple-system'), local('BlinkMacSystemFont'), local('Segoe UI'), local('Helvetica Neue'), local('Arial');
-    font-weight: 100 900;
-    font-style: normal;
-  }
-  @font-face {
-    font-family: 'Playfair Display';
-    src: local('Georgia'), local('Times New Roman'), local('serif');
-    font-weight: 600 700;
-    font-style: normal;
-  }
-</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..700;1,9..40,300..700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
 <style>
 :root {
   --bg: #FAF7F2;
@@ -51,8 +35,8 @@
   --radius-sm: 8px;
   --shadow: 0 2px 8px rgba(0,0,0,0.06);
   --shadow-lg: 0 8px 24px rgba(0,0,0,0.1);
-  --font: 'DM Sans', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
-  --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --font: 'DM Sans', sans-serif;
+  --font-display: 'Playfair Display', serif;
   --transition: 0.25s ease;
 }
 * { margin:0; padding:0; box-sizing:border-box; }
@@ -75,6 +59,21 @@ input, select { font-family:var(--font); font-size:16px; /* prevents iOS zoom on
 .phase-tab.active { background:var(--accent); color:white; }
 .phase-tab.completed { background:var(--green-soft); color:var(--green); }
 .phase-tab:not(.active):not(.completed):hover { background:var(--bg2); }
+
+/* RECONFIGURE MODE — wraps all numbered phase tabs in one big blue outline */
+.phase-nav.reconfigure-mode { padding-top:14px; padding-bottom:14px; position:relative; }
+.phase-nav.reconfigure-mode .phase-tab[data-phase] { opacity:0.85; }
+/* Drop the orange "active" treatment while in reconfigure mode — the blue ring is the only highlight */
+.phase-nav.reconfigure-mode .phase-tab[data-phase].active { background:var(--bg2); color:var(--text2); }
+.phase-nav.reconfigure-mode .phase-tab[data-phase].completed { background:var(--bg2); color:var(--text2); }
+/* Wrapper that draws ONE outline around all numbered phase tabs */
+.phase-tabs-group { display:contents; }
+.phase-nav.reconfigure-mode .phase-tabs-group { display:flex; gap:4px; border:2px solid var(--blue); border-radius:26px; padding:6px 8px; background:var(--blue-soft); position:relative; }
+.phase-nav.reconfigure-mode .phase-tabs-group::before { content:'🔄 Reconfigure'; position:absolute; top:-9px; left:12px; background:var(--blue); color:white; font-size:0.65rem; font-weight:700; padding:1px 8px; border-radius:8px; letter-spacing:0.5px; text-transform:uppercase; white-space:nowrap; }
+.reconfigure-bar { display:flex; align-items:center; justify-content:space-between; padding:8px 20px; background:var(--blue-soft); border-bottom:2px solid var(--blue); gap:12px; }
+.reconfigure-label { font-size:0.85rem; font-weight:700; color:var(--blue); display:flex; align-items:center; gap:6px; }
+.reconfigure-close { background:white; border:1px solid var(--blue); color:var(--blue); width:28px; height:28px; border-radius:50%; font-size:0.9rem; line-height:1; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+.reconfigure-close:hover { background:var(--blue); color:white; }
 
 /* MAIN */
 .main-content { max-width:800px; margin:0 auto; padding:20px; }
@@ -147,6 +146,15 @@ input, select { font-family:var(--font); font-size:16px; /* prevents iOS zoom on
 .spin-btn:disabled { opacity:0.5; cursor:not-allowed; transform:none; }
 .wheel-result { margin-top:16px; padding:16px; background:var(--accent-soft); border-radius:var(--radius-sm); text-align:center; font-weight:600; display:none; }
 .wheel-result.show { display:block; animation:fadeInUp 0.4s ease; }
+/* Locked-wheel state — wheel is rendered but greyed out with an overlay message */
+.wheel-locked { position:relative; opacity:0.45; pointer-events:none; filter:grayscale(0.6); }
+.wheel-lock-msg { margin-top:8px; padding:10px 14px; background:var(--bg2); border:1px dashed var(--text3); border-radius:var(--radius-sm); text-align:center; font-size:0.8rem; color:var(--text2); }
+/* Side-by-side per-protein wheel grid — collapses to stacked on narrow screens */
+.protein-wheel-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.protein-wheel-cell { background:var(--bg); border-radius:var(--radius-sm); padding:12px; border:1px solid var(--bg3); display:flex; flex-direction:column; align-items:center; }
+.protein-wheel-cell .wheel-container { margin:8px 0; }
+.protein-wheel-label { font-size:0.75rem; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px; text-align:center; }
+@media (max-width: 720px) { .protein-wheel-grid { grid-template-columns:1fr; } }
 
 /* GROCERY LIST */
 .grocery-section { margin-bottom:20px; }
@@ -263,12 +271,19 @@ input, select { font-family:var(--font); font-size:16px; /* prevents iOS zoom on
 </header>
 
 <nav class="phase-nav" id="phaseNav">
-  <button class="phase-tab active" data-phase="1" onclick="goToPhase(1)">① Calendar</button>
-  <button class="phase-tab" data-phase="2" onclick="goToPhase(2)">② Ingredients</button>
-  <button class="phase-tab" data-phase="3" onclick="goToPhase(3)">③ Randomizer</button>
-  <button class="phase-tab" data-phase="4" onclick="goToPhase(4)">④ Grocery List</button>
+  <div class="phase-tabs-group" id="phaseTabsGroup">
+    <button class="phase-tab" data-phase="1" onclick="goToPhase(1)">① Calendar</button>
+    <button class="phase-tab" data-phase="2" onclick="goToPhase(2)">② Ingredients</button>
+    <button class="phase-tab" data-phase="3" onclick="goToPhase(3)">③ Randomizer</button>
+    <button class="phase-tab" data-phase="4" onclick="goToPhase(4)">④ Per-Meal</button>
+    <button class="phase-tab" data-phase="5" onclick="goToPhase(5)">⑤ Grocery List</button>
+  </div>
   <button class="phase-tab" onclick="tryDailyView()" style="background:var(--accent-soft);color:var(--accent);font-weight:600;">📆 Daily</button>
 </nav>
+<div id="reconfigureBar" class="reconfigure-bar" style="display:none;">
+  <span class="reconfigure-label">🔄 Reconfigure mode — pick a step to edit</span>
+  <button class="reconfigure-close" onclick="exitReconfigureMode()" title="Back to dashboard">✕</button>
+</div>
 
 <main class="main-content" id="mainContent"></main>
 
@@ -380,6 +395,40 @@ const PROTEIN_FINISH_COMPAT = {
   'Italian Sausage':   ['Skillet Sear','Grill / Char','Sauté & Glaze']
 };
 
+// ============================================================
+// VEGETABLE BATCH PREP METHODS
+// ============================================================
+// How each vegetable gets prepped on Sunday. Unlike proteins, vegetables don't
+// cascade into sauces/rubs — each veg simply gets its own prep method.
+// `desc` shows on the spinner result; `store` shows in the Daily tab's veg box.
+const VEG_PREP_METHODS = [
+  { name:'Roast',          icon:'🔥', desc:'Toss with oil + salt, roast at 425°F for 20–25 min until the edges caramelize.', store:'Store airtight up to 4 days. Re-crisp in the oven or air-fryer — microwaving steams them soft.' },
+  { name:'Steam',          icon:'💨', desc:'Steam over simmering water 5–8 min until just tender-crisp.', store:'Store airtight up to 4 days. Slightly undercook so they hold up when reheated.' },
+  { name:'Sauté',          icon:'🍳', desc:'Cook in a little oil over medium-high heat until just tender.', store:'Store airtight up to 4 days. Reheat fast in a hot pan so they don\'t go soggy.' },
+  { name:'Blanch & Shock', icon:'🧊', desc:'Boil 2–3 min, then plunge into ice water to lock in color and crunch.', store:'Drain well and store airtight up to 5 days. Stays crisp — great cold or briefly reheated.' },
+  { name:'Air-Fry',        icon:'🌬️', desc:'Air-fry at 400°F for 10–15 min, shaking once, until crisp.', store:'Store airtight up to 4 days. Re-crisp in the air-fryer 2–3 min; skip the microwave.' },
+  { name:'Quick-Pickle',   icon:'🫙', desc:'Pack in a jar, cover with hot 1:1 vinegar–water plus salt and a little sugar, then chill.', store:'Keep submerged in brine, refrigerated, up to 2 weeks. Ready to eat cold.' },
+  { name:'Raw / No-Cook',  icon:'🥗', desc:'Wash, cut, and store — no cooking needed.', store:'Store airtight up to 4 days; a paper towel keeps cut produce dry. Eat cucumber and tomato within ~3 days.' },
+  { name:'Drain & Warm',   icon:'🥫', desc:'Drain and rinse (canned) or thaw (frozen), then warm through or serve cold.', store:'Store airtight up to 5 days. Warm gently or use straight from the fridge.' }
+];
+
+// VEGETABLE FOOD GROUP → allowed prep methods. The food group comes from NUTRIENT_DB.
+// Any vegetable whose group isn't mapped falls back to VEG_METHOD_DEFAULT.
+const VEG_METHOD_COMPAT = {
+  'cruciferous': ['Roast','Steam','Sauté','Blanch & Shock','Air-Fry','Quick-Pickle','Raw / No-Cook'],
+  'nightshade':  ['Roast','Sauté','Air-Fry','Raw / No-Cook'],
+  'mixed':       ['Drain & Warm','Sauté','Steam'],
+  'legume':      ['Steam','Blanch & Shock','Drain & Warm','Roast'],
+  'fruit-veg':   ['Raw / No-Cook','Roast','Sauté','Air-Fry','Quick-Pickle','Steam'],
+  'leafy-green': ['Sauté','Raw / No-Cook'],
+  'stem-veg':    ['Roast','Steam','Sauté','Blanch & Shock','Air-Fry'],
+  'fungus':      ['Roast','Sauté','Air-Fry'],
+  'root-veg':    ['Roast','Air-Fry','Raw / No-Cook','Quick-Pickle','Steam'],
+  'allium':      ['Quick-Pickle','Sauté','Roast','Raw / No-Cook'],
+  'grain-veg':   ['Roast','Steam','Sauté','Blanch & Shock']
+};
+const VEG_METHOD_DEFAULT = ['Roast','Steam','Sauté','Raw / No-Cook'];
+
 // BATCH METHOD → SAUCE compatibility
 // Which sauces work as accompaniments for protein cooked this way
 const METHOD_SAUCE_COMPAT = {
@@ -471,6 +520,31 @@ const RUB_COMPAT = {
   'Chipotle Adobo Sauce': ['Achiote-Citrus','Smoky Cumin-Lime','Chile-Cocoa','Cumin-Coriander']
 };
 
+// Versatile batch rubs — applied on Sunday before batch cooking. These are simple,
+// FODMAP-friendly (no garlic/onion powder), and work across multiple sauces and cuisines.
+// The daily dinner "finishing rub" (DEFAULT_RUBS above) layers ON TOP of these for cuisine-specific accent.
+const DEFAULT_BATCH_RUBS = [
+  { name:'Salt & Pepper', ingredients:'kosher salt, black pepper', pantryStaples:['kosher salt','black pepper'], note:'Universal baseline. Always works.' },
+  { name:'Lemon-Pepper-Herb', ingredients:'kosher salt, black pepper, lemon zest, dried thyme', pantryStaples:['kosher salt','black pepper','dried thyme'], freshIngredients:['lemon (1, for zest)'], note:'Bright and neutral. Plays well under Mediterranean and Latin sauces.' },
+  { name:'Smoked Paprika', ingredients:'kosher salt, black pepper, smoked paprika', pantryStaples:['kosher salt','black pepper','smoked paprika'], note:'Adds warmth and color without locking a cuisine. Great for high-heat methods.' },
+  { name:'Brown Sugar-Salt', ingredients:'kosher salt, black pepper, brown sugar', pantryStaples:['kosher salt','black pepper','brown sugar'], note:'Helps caramelization on high-heat methods. Skip for braises/poaches — sugar is wasted.' },
+  { name:'Herb-Pepper', ingredients:'kosher salt, black pepper, dried oregano, dried thyme', pantryStaples:['kosher salt','black pepper','dried oregano','dried thyme'], note:'Mediterranean-leaning but cross-cuisine friendly.' }
+];
+
+// Which batch rubs work under each weekly sauce. Salt & Pepper is always in the pool.
+const BATCH_RUB_COMPAT = {
+  'Chimichurri':              ['Salt & Pepper','Lemon-Pepper-Herb','Smoked Paprika','Herb-Pepper'],
+  'Lemon Tahini':             ['Salt & Pepper','Lemon-Pepper-Herb','Herb-Pepper'],
+  'Honey Sriracha Soy Glaze': ['Salt & Pepper','Smoked Paprika','Brown Sugar-Salt'],
+  'Cilantro Lime':            ['Salt & Pepper','Lemon-Pepper-Herb','Smoked Paprika','Herb-Pepper'],
+  'Harissa Yogurt':           ['Salt & Pepper','Lemon-Pepper-Herb','Smoked Paprika','Herb-Pepper'],
+  'Gochujang Glaze':          ['Salt & Pepper','Brown Sugar-Salt'],
+  'Sriracha Mayo':            ['Salt & Pepper','Brown Sugar-Salt'],
+  'Maple Dijon':              ['Salt & Pepper','Smoked Paprika','Brown Sugar-Salt','Herb-Pepper','Lemon-Pepper-Herb'],
+  'Mole-Inspired Drizzle':    ['Salt & Pepper','Smoked Paprika','Brown Sugar-Salt'],
+  'Chipotle Adobo Sauce':     ['Salt & Pepper','Smoked Paprika','Brown Sugar-Salt']
+};
+
 const DEFAULT_SNACKS = [
   { name:'Greek Yogurt Bowl', ingredients:'Plain nonfat Greek yogurt, frozen mixed berries, chia seeds', groceryItems:[{item:'Greek yogurt (nonfat)',qty:2,unit:'cups',section:'dairy'},{item:'Frozen mixed berries',qty:1,unit:'bag',section:'produce'},{item:'Chia seeds',qty:2,unit:'tbsp',section:'pantry'}], note:'Skip granola and honey to keep under 150 cal. Limit 2-3x/week.' },
   { name:'Rice Cakes & Almond Butter', ingredients:'Rice cakes, almond butter', groceryItems:[{item:'Rice cakes',qty:1,unit:'pack',section:'grains'},{item:'Almond butter',qty:1,unit:'jar',section:'pantry'}], note:'Fast carbs + healthy fats, great pre-lifting.' },
@@ -520,6 +594,7 @@ const NUTRIENT_DB = {
   'Lentils':           { tags:['iron','fiber','folate','potassium'], foodGroup:'legume', vegColor:null, micros:{ iron:3.3, zinc:1.3, b12:0, calcium:19, vitC:1.5, vitA:8, vitK:1.7, fiber:7.9, folate:181, magnesium:36, potassium:369, omega3:0, vitD:0 }},
   'Gnocchi':           { tags:[], foodGroup:'refined-grain', vegColor:null, micros:{ iron:0.5, zinc:0.3, b12:0, calcium:8, vitC:3, vitA:0, vitK:0, fiber:1.0, folate:8, magnesium:10, potassium:100, omega3:0, vitD:0 }},
   'Soba Noodles':      { tags:['manganese','fiber'], foodGroup:'whole-grain', vegColor:null, micros:{ iron:0.5, zinc:0.4, b12:0, calcium:4, vitC:0, vitA:0, vitK:0, fiber:1.5, folate:6, magnesium:9, potassium:35, omega3:0, vitD:0 }},
+  'Rice Noodles':      { tags:[], foodGroup:'refined-grain', vegColor:null, micros:{ iron:0.2, zinc:0.3, b12:0, calcium:4, vitC:0, vitA:0, vitK:0, fiber:0.9, folate:3, magnesium:5, potassium:7, omega3:0, vitD:0 }},
   // VEGETABLES (per 100g)
   'Broccoli':          { tags:['vitC','vitK','fiber','folate','calcium'], foodGroup:'cruciferous', vegColor:'green', micros:{ iron:0.7, zinc:0.4, b12:0, calcium:47, vitC:89.2, vitA:31, vitK:101.6, fiber:2.6, folate:63, magnesium:21, potassium:316, omega3:0, vitD:0 }},
   'Broccolini':        { tags:['vitC','vitK','iron','fiber'], foodGroup:'cruciferous', vegColor:'green', micros:{ iron:0.9, zinc:0.5, b12:0, calcium:48, vitC:64, vitA:42, vitK:92, fiber:3.0, folate:72, magnesium:24, potassium:267, omega3:0, vitD:0 }},
@@ -541,6 +616,7 @@ const NUTRIENT_DB = {
   'Brussels Sprouts':  { tags:['vitC','vitK','fiber','folate'], foodGroup:'cruciferous', vegColor:'green', micros:{ iron:1.4, zinc:0.4, b12:0, calcium:42, vitC:85, vitA:38, vitK:177, fiber:3.8, folate:61, magnesium:23, potassium:389, omega3:135, vitD:0 }},
   'Zucchini':          { tags:['vitC','potassium','manganese'], foodGroup:'fruit-veg', vegColor:'green', micros:{ iron:0.4, zinc:0.3, b12:0, calcium:16, vitC:17.9, vitA:10, vitK:4.3, fiber:1.0, folate:24, magnesium:18, potassium:261, omega3:0, vitD:0 }},
   'Red Cabbage':       { tags:['vitC','vitK','fiber','anthocyanins'], foodGroup:'cruciferous', vegColor:'purple', micros:{ iron:0.8, zinc:0.2, b12:0, calcium:45, vitC:57, vitA:56, vitK:38.2, fiber:2.1, folate:18, magnesium:16, potassium:243, omega3:0, vitD:0 }},
+  'Cabbage':           { tags:['vitC','vitK','fiber','folate'], foodGroup:'cruciferous', vegColor:'green', micros:{ iron:0.5, zinc:0.2, b12:0, calcium:40, vitC:36.6, vitA:5, vitK:76, fiber:2.5, folate:43, magnesium:12, potassium:170, omega3:0, vitD:0 }},
   'Corn':              { tags:['fiber','vitC','magnesium','b-vitamins'], foodGroup:'grain-veg', vegColor:'yellow', micros:{ iron:0.5, zinc:0.5, b12:0, calcium:2, vitC:6.8, vitA:9, vitK:0.3, fiber:2.4, folate:46, magnesium:37, potassium:270, omega3:0, vitD:0 }},
   'Red Onion':         { tags:['vitC','quercetin'], foodGroup:'allium', vegColor:'purple', micros:{ iron:0.2, zinc:0.2, b12:0, calcium:23, vitC:7.4, vitA:0, vitK:0.4, fiber:1.7, folate:19, magnesium:10, potassium:146, omega3:0, vitD:0 }},
   'Bok Choy':          { tags:['vitC','vitA','vitK','calcium','folate'], foodGroup:'cruciferous', vegColor:'green', micros:{ iron:0.8, zinc:0.2, b12:0, calcium:105, vitC:45, vitA:223, vitK:45.5, fiber:1.0, folate:66, magnesium:19, potassium:252, omega3:0, vitD:0 }},
@@ -687,14 +763,52 @@ const ALL_CARBS = [
   { name:'Sweet Potatoes', cal:86, protein:1.6, fat:0.1, carb:20 },
   { name:'Lentils', cal:116, protein:9, fat:0.4, carb:20 },
   { name:'Gnocchi', cal:133, protein:3, fat:0.5, carb:30 },
-  { name:'Soba Noodles', cal:99, protein:5.1, fat:0.1, carb:22 }
+  { name:'Soba Noodles', cal:99, protein:5.1, fat:0.1, carb:22 },
+  { name:'Rice Noodles', cal:108, protein:1.8, fat:0.2, carb:25 }
 ];
+
+// Sunday batch cook + storage notes for each starch. Keyed by the carb name used
+// in ALL_CARBS / the rotation. Anything not listed falls back to generic guidance.
+const STARCH_PREP = {
+  "White Sushi Rice": {
+    cook: "Rinse 3–4 times until the water runs clear. Use 1:1.2 rice-to-water, bring to a boil, cover, and simmer on low 15 min. Rest 10 min off heat, then fluff.",
+    store: "Cool within 1 hour, then refrigerate airtight up to 4 days. Reheat covered with a splash of water to re-steam."
+  },
+  "Brown Rice": {
+    cook: "Rinse, then use 1:2.25 rice-to-water. Boil, cover, and simmer on low 40–45 min until tender. Rest 10 min, then fluff.",
+    store: "Cool within 1 hour, refrigerate airtight up to 5 days. Reheat with a splash of water to loosen."
+  },
+  "Quinoa": {
+    cook: "Rinse well to wash off the bitter coating. Use 1:2 quinoa-to-water, simmer covered 15 min until the little germ rings uncoil. Rest 5 min, then fluff.",
+    store: "Cool and refrigerate airtight up to 5 days. Works well hot or cold straight from the fridge."
+  },
+  "Sweet Potatoes": {
+    cook: "Cut into 1-inch cubes, toss with a little oil, and roast at 425°F for 25–30 min, flipping once. (Or roast whole 45–60 min.)",
+    store: "Cool fully, then refrigerate airtight up to 5 days. Reheat in an oven or pan to keep the edges firm rather than soggy."
+  },
+  "Lentils": {
+    cook: "Rinse, then simmer in plenty of unsalted water 20–25 min until tender but still holding their shape. Salt at the end, then drain.",
+    store: "Cool and refrigerate airtight up to 5 days. Keep any sauce separate until serving so they don't turn mushy."
+  },
+  "Gnocchi": {
+    cook: "Boil in salted water just until they float (2–3 min), drain, and toss with a little oil so they don't stick together.",
+    store: "Best fresh — refrigerate up to 3 days, then revive by pan-searing in a hot oiled skillet instead of reheating in liquid."
+  },
+  "Soba Noodles": {
+    cook: "Boil 4–5 min, then rinse under cold water to stop the cooking and rinse off the surface starch. Drain well.",
+    store: "Toss with a little oil and refrigerate up to 3 days. Great served cold, or dip briefly in hot water to loosen."
+  },
+  "Rice Noodles": {
+    cook: "Soak in just-boiled water 6–10 min (or boil 3–4 min) until tender, then drain and rinse under cold water to stop the cooking and rinse off the starch.",
+    store: "Toss with a little oil and refrigerate up to 3 days. They firm up cold — loosen under warm water or in a quick stir-fry."
+  }
+};
 
 const ALL_VEGETABLES = [
   'Broccoli','Broccolini','Bell Peppers','Edamame','Cherry Tomatoes','Cucumber',
   'Cauliflower','Sautéed Kale','White Beans (cannellini)','Asparagus','Mushrooms',
   'Carrots','Snap Peas','Black Beans','Arugula','Spinach','Brussels Sprouts',
-  'Zucchini','Red Cabbage','Corn','Red Onion','Bok Choy','Eggplant'
+  'Zucchini','Cabbage','Red Cabbage','Corn','Red Onion','Bok Choy','Eggplant'
 ];
 
 // Key nutrients to track and their importance
@@ -735,9 +849,11 @@ let state = {
   calendarTemplate: null,
   batchMethods: [null, null], // per-protein batch methods (one per protein slot)
   selectedSauces: [null, null], // per-protein: index = protein index
-  selectedRubs: [null, null], // per-protein: index = protein index
+  selectedRubs: [null, null], // per-protein BATCH rub (applied Sunday before batch cooking)
+  vegMethods: {}, // per-vegetable prep method, keyed by vegetable name (independent of cascade)
   selectedSnack: null,
   dinnerMethods: {},
+  lunchProteinIdx: [null,null,null,null,null,null,null], // per-day: which protein index (0 or 1) goes to lunch. null = auto/random
   pantryChecklist: {},
   athleteEssentials: [],
   athleteChecklist: {},
@@ -945,7 +1061,7 @@ function loadLS() {
     const pc = JSON.parse(localStorage.getItem('mps_pantryChecklist')||'null');
     if(pc) state.pantryChecklist = pc;
     else {
-      ['salt','black pepper','olive oil','soy sauce','garlic powder','onion powder'].forEach(s => state.pantryChecklist[s]=true);
+      ['salt','kosher salt','black pepper','olive oil','soy sauce','garlic powder','onion powder'].forEach(s => state.pantryChecklist[s]=true);
     }
     const ae = JSON.parse(localStorage.getItem('mps_athleteEssentials')||'null');
     if(ae) state.athleteEssentials = ae;
@@ -967,8 +1083,10 @@ function loadLS() {
       if(aw.batchMethods) state.batchMethods = aw.batchMethods;
       if(aw.selectedSauces) state.selectedSauces = aw.selectedSauces;
       if(aw.selectedRubs) state.selectedRubs = aw.selectedRubs;
+      if(aw.vegMethods) state.vegMethods = aw.vegMethods;
       state.selectedSnack = aw.selectedSnack || null;
       if(aw.dinnerMethods) state.dinnerMethods = aw.dinnerMethods;
+      if(aw.lunchProteinIdx) state.lunchProteinIdx = aw.lunchProteinIdx;
       if(aw.leftovers) state.leftovers = aw.leftovers;
     }
   } catch(e) { console.error('LS load error',e); }
@@ -979,6 +1097,9 @@ function loadLS() {
   while(state.selectedSauces.length < 2) state.selectedSauces.push(null);
   if(!Array.isArray(state.selectedRubs)) state.selectedRubs = [null, null];
   while(state.selectedRubs.length < 2) state.selectedRubs.push(null);
+  if(!Array.isArray(state.lunchProteinIdx)) state.lunchProteinIdx = [null,null,null,null,null,null,null];
+  while(state.lunchProteinIdx.length < 7) state.lunchProteinIdx.push(null);
+  if(!state.vegMethods || typeof state.vegMethods !== 'object' || Array.isArray(state.vegMethods)) state.vegMethods = {};
 }
 
 function saveLS() {
@@ -998,8 +1119,10 @@ function saveLS() {
     batchMethods: state.batchMethods,
     selectedSauces: state.selectedSauces,
     selectedRubs: state.selectedRubs,
+    vegMethods: state.vegMethods,
     selectedSnack: state.selectedSnack,
     dinnerMethods: state.dinnerMethods,
+    lunchProteinIdx: state.lunchProteinIdx,
     leftovers: state.leftovers
   }));
 }
@@ -1040,7 +1163,24 @@ function goHome() {
 function renderDashboard() {
   const mc = document.getElementById('mainContent');
   const nav = document.getElementById('phaseNav');
-  if(nav) nav.style.display = 'none'; // hide phase nav in dashboard mode
+  // Phase nav stays visible — apply "reconfigure" treatment instead of hiding it.
+  // The blue ring around the numbered tabs is the only highlight; tapping any tab
+  // exits dashboard mode and jumps into that phase to reconfigure it.
+  if(nav) {
+    nav.style.display = '';
+    nav.classList.add('reconfigure-mode');
+  }
+  // Reset currentPhase so the dinner-editor source-detection (which checks
+  // state.currentPhase === 4) doesn't incorrectly stay on "permeal" after
+  // navigating back to the dashboard.
+  state.currentPhase = 0;
+  // Remove "active" state from any tab while in dashboard mode
+  document.querySelectorAll('.phase-tab').forEach(t => {
+    t.classList.remove('active');
+    t.classList.remove('completed');
+  });
+  const recBar = document.getElementById('reconfigureBar');
+  if(recBar) recBar.style.display = '';
   
   const jsDay = new Date().getDay();
   const todayIdx = jsDay === 0 ? 6 : jsDay - 1;
@@ -1051,14 +1191,16 @@ function renderDashboard() {
   // Today's dinner plan
   const todayDinner = state.dinnerMethods[todayIdx];
   const hasAnyTonight = todayDinner && (todayDinner.protein || todayDinner.sauce || todayDinner.method);
+  const noneInline = '<span style="color:var(--text3);font-style:italic;">none</span>';
   const todayDinnerCard = hasAnyTonight ? `
     <div class="card" style="border:2px solid var(--accent);">
       <div class="card-title">🍽️ Tonight (${todayName})</div>
       <div style="background:var(--bg);border-radius:var(--radius-sm);padding:14px;">
-        ${todayDinner.protein ? `<div style="font-size:1.1rem;font-weight:700;color:var(--accent);margin-bottom:6px;">${todayDinner.protein}</div>` : ''}
-        ${todayDinner.sauce ? `<div style="font-size:0.85rem;color:var(--text2);">🫙 ${todayDinner.sauce.name}</div>` : ''}
-        ${todayDinner.method ? `<div style="font-size:0.85rem;color:var(--text2);">🍳 ${todayDinner.method.name}${todayDinner.cookType === 'fresh' ? ' <span style="font-size:0.7rem;color:var(--text3);">(fresh)</span>' : ''}</div><div style="font-size:0.75rem;color:var(--text3);">${todayDinner.method.desc||''}</div>` : ''}
-        ${todayDinner.rub ? `<div style="font-size:0.85rem;color:var(--text2);">🧂 Rub: ${todayDinner.rub.name}</div>` : ''}
+        <div style="font-size:1.1rem;font-weight:700;color:var(--accent);margin-bottom:6px;">${todayDinner.protein || noneInline}</div>
+        <div style="font-size:0.85rem;color:var(--text2);">🫙 Sauce: ${todayDinner.sauce ? todayDinner.sauce.name : noneInline}</div>
+        <div style="font-size:0.85rem;color:var(--text2);">🍳 Method: ${todayDinner.method ? `${todayDinner.method.name}${todayDinner.cookType === 'fresh' ? ' <span style="font-size:0.7rem;color:var(--text3);">(fresh)</span>' : ''}` : noneInline}</div>
+        ${todayDinner.method && todayDinner.method.desc ? `<div style="font-size:0.75rem;color:var(--text3);">${todayDinner.method.desc}</div>` : ''}
+        <div style="font-size:0.85rem;color:var(--text2);">🧂 Rub: ${todayDinner.rub ? todayDinner.rub.name : noneInline}</div>
       </div>
       <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
         <button class="btn btn-secondary btn-sm" onclick="openDinnerEditor(${todayIdx})">✏️ Edit dinner</button>
@@ -1094,23 +1236,94 @@ function renderDashboard() {
     </div>
   `;
   
-  // Batch info reminder — per protein
-  const hasAnyBatch = state.batchMethods.some(Boolean);
+  // Batch info reminder — per protein. Always show as long as we have proteins set up.
   const proteinsForBatch = state.weekIngredients.proteins;
+  const hasAnyBatch = proteinsForBatch.length > 0;
+  const batchQuantities = computeBatchQuantitiesPerProtein();
+  const noneSpan = '<span style="color:var(--text3);font-style:italic;">none</span>';
   const batchInfo = hasAnyBatch ? `
     <div class="card">
-      <div class="card-title">🥘 Batch Cooking</div>
+      <div class="card-title">🥘 Meat batch prep</div>
+      <div class="card-subtitle">Cook these amounts on Sunday. Hover any quantity for lbs/oz.</div>
       ${proteinsForBatch.map((p, pi) => {
         const bm = state.batchMethods[pi];
         const sa = state.selectedSauces[pi];
-        if(!bm && !sa) return '';
+        const rb = state.selectedRubs[pi];
+        const bq = batchQuantities[pi];
+        // Build a breakdown line showing where the portions come from
+        let breakdownBits = [];
+        if(bq.lunchPortions > 0) breakdownBits.push(`${bq.lunchPortions} lunch${bq.lunchPortions>1?'es':''}`);
+        if(bq.finishingDinnerPortions > 0) breakdownBits.push(`${bq.finishingDinnerPortions} reheat dinner${bq.finishingDinnerPortions>1?'s':''}`);
+        const breakdown = breakdownBits.length ? breakdownBits.join(' + ') : 'no portions assigned yet';
+        const freshNote = bq.freshDinnerPortions > 0 ? ` <span style="color:var(--text3);">(+${bq.freshDinnerPortions} fresh dinner${bq.freshDinnerPortions>1?'s':''} cooked separately)</span>` : '';
+        const tooltip = `${bq.lbs} lbs · ${bq.oz} oz`;
         return `
           <div style="padding:10px 12px;margin-bottom:6px;border-radius:var(--radius-sm);background:var(--bg);border-left:3px solid var(--accent);">
-            <div style="font-size:0.8rem;font-weight:600;color:var(--accent);margin-bottom:2px;">${p.name}</div>
-            ${bm ? `<div style="font-size:0.9rem;font-weight:600;">${bm.name}</div><div style="font-size:0.8rem;color:var(--text2);">${bm.desc||''}</div>` : '<div style="font-size:0.8rem;color:var(--text3);">No method</div>'}
-            ${sa ? `<div style="font-size:0.75rem;color:var(--text3);margin-top:4px;">Sauce: ${sa.name}</div>` : ''}
+            <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:2px;">
+              <div style="font-size:0.8rem;font-weight:600;color:var(--accent);">${p.name}</div>
+              ${bq.grams > 0 ? `<div title="${tooltip}" style="font-size:0.95rem;font-weight:700;color:var(--text);cursor:help;border-bottom:1px dotted var(--text3);">${bq.grams}g</div>` : ''}
+            </div>
+            <div style="font-size:0.9rem;font-weight:600;">${bm ? bm.name : noneSpan}</div>
+            ${bm && bm.desc ? `<div style="font-size:0.8rem;color:var(--text2);">${bm.desc}</div>` : ''}
+            <div style="font-size:0.75rem;color:var(--text3);margin-top:4px;">🧂 Rub: ${rb ? `<strong style="color:var(--text2);">${rb.name}</strong> <span style="color:var(--text3);">(${rb.ingredients})</span>` : noneSpan}</div>
+            <div style="font-size:0.75rem;color:var(--text3);margin-top:4px;">🫙 Sauce: ${sa ? sa.name : noneSpan}</div>
+            <div style="font-size:0.75rem;color:var(--text3);margin-top:4px;">📋 ${breakdown}${freshNote}</div>
           </div>
         `;
+      }).join('')}
+    </div>
+  ` : '';
+  
+  // Starch batch prep — mirrors the meat batch card, one row per starch chosen for the week.
+  const carbsForBatch = state.weekIngredients.carbs.filter(Boolean);
+  const hasAnyStarch = carbsForBatch.length > 0;
+  const starchInfo = hasAnyStarch ? `
+    <div class="card">
+      <div class="card-title">🌾 Starch batch prep</div>
+      <div class="card-subtitle">Cook and cool these on Sunday, then portion out for the week.</div>
+      ${carbsForBatch.map(c => {
+        const prep = STARCH_PREP[c.name] || {
+          cook: "Cook according to the package directions until just tender.",
+          store: "Cool, then refrigerate airtight for 3–5 days."
+        };
+        return `
+          <div style="padding:10px 12px;margin-bottom:6px;border-radius:var(--radius-sm);background:var(--bg);border-left:3px solid var(--yellow);">
+            <div style="font-size:0.9rem;font-weight:700;color:var(--yellow);margin-bottom:4px;">${c.name}</div>
+            <div style="font-size:0.8rem;color:var(--text2);line-height:1.45;"><strong style="color:var(--text);">🍳 Cook:</strong> ${prep.cook}</div>
+            <div style="font-size:0.8rem;color:var(--text2);line-height:1.45;margin-top:3px;"><strong style="color:var(--text);">❄️ Store:</strong> ${prep.store}</div>
+          </div>
+        `;
+      }).join('')}
+      <div style="font-size:0.72rem;color:var(--text3);margin-top:8px;">💡 Cool rice and grains within an hour of cooking and keep them chilled — cooked starches spoil faster than you'd expect.</div>
+    </div>
+  ` : '';
+  
+  // Veg batch prep — one row per vegetable, showing the prep method picked on the Randomizer page.
+  const vegsForBatch = (state.weekIngredients.vegetables || []).filter(Boolean);
+  const hasAnyVeg = vegsForBatch.length > 0;
+  const vegMethodsMap = state.vegMethods || {};
+  const vegInfo = hasAnyVeg ? `
+    <div class="card">
+      <div class="card-title">🥦 Veg batch prep</div>
+      <div class="card-subtitle">Prep these on Sunday. Spin or change methods on the 🎲 Randomizer page.</div>
+      ${vegsForBatch.map(vName => {
+        const chosen = vegMethodsMap[vName];
+        if(chosen) {
+          return `
+          <div style="padding:10px 12px;margin-bottom:6px;border-radius:var(--radius-sm);background:var(--bg);border-left:3px solid var(--green);">
+            <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:2px;">
+              <div style="font-size:0.9rem;font-weight:700;color:var(--green);">${vName}</div>
+              <div style="font-size:0.8rem;font-weight:600;color:var(--text2);">${chosen.icon ? chosen.icon + ' ' : ''}${chosen.name}</div>
+            </div>
+            <div style="font-size:0.8rem;color:var(--text2);line-height:1.45;"><strong style="color:var(--text);">🔪 Prep:</strong> ${chosen.desc}</div>
+            <div style="font-size:0.8rem;color:var(--text2);line-height:1.45;margin-top:3px;"><strong style="color:var(--text);">❄️ Store:</strong> ${chosen.store}</div>
+          </div>`;
+        }
+        return `
+          <div style="padding:10px 12px;margin-bottom:6px;border-radius:var(--radius-sm);background:var(--bg);border-left:3px solid var(--bg3);">
+            <div style="font-size:0.9rem;font-weight:700;color:var(--text2);">${vName}</div>
+            <div style="font-size:0.78rem;color:var(--text3);margin-top:2px;">No prep method picked yet — spin one on the 🎲 Randomizer page.</div>
+          </div>`;
       }).join('')}
     </div>
   ` : '';
@@ -1129,11 +1342,13 @@ function renderDashboard() {
     ${todayDinnerCard}
     ${weekStrip}
     ${batchInfo}
+    ${starchInfo}
+    ${vegInfo}
     
     <div class="card">
       <div class="card-title">⚡ Quick Actions</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-        <button class="btn btn-secondary" onclick="goToPhase(4)">🛒 Grocery List</button>
+        <button class="btn btn-secondary" onclick="goToPhase(5)">🛒 Grocery List</button>
         <button class="btn btn-secondary" onclick="goToPhase(3)">🎲 All Spinners</button>
       </div>
     </div>
@@ -1145,10 +1360,27 @@ function reconfigureWeek() {
   state.weekSetupComplete = false;
   state.weekSetupDate = null;
   saveLS();
-  // Restore phase nav
+  // Restore phase nav (in case it was somehow hidden) and clear reconfigure styling
   const nav = document.getElementById('phaseNav');
-  if(nav) nav.style.display = '';
+  if(nav) { nav.style.display = ''; nav.classList.remove('reconfigure-mode'); }
+  const recBar = document.getElementById('reconfigureBar');
+  if(recBar) recBar.style.display = 'none';
   goToPhase(1);
+}
+
+// Exit dashboard/reconfigure mode without resetting the week — just leaves the user
+// looking at a phase. Used by the ✕ button in the reconfigure bar (returns to dashboard).
+function exitReconfigureMode() {
+  // If the week is set up, go back to the dashboard. Otherwise, do nothing meaningful —
+  // the user is already in a normal phase view.
+  if(state.weekSetupComplete) {
+    renderDashboard();
+  } else {
+    const nav = document.getElementById('phaseNav');
+    if(nav) nav.classList.remove('reconfigure-mode');
+    const recBar = document.getElementById('reconfigureBar');
+    if(recBar) recBar.style.display = 'none';
+  }
 }
 
 async function init() {
@@ -1174,8 +1406,10 @@ async function init() {
     state.batchMethods = JSON.parse(JSON.stringify(Array.isArray(latest.batchMethods) ? latest.batchMethods : [latest.batchMethod||null, null]));
     state.selectedSauces = JSON.parse(JSON.stringify(latest.sauces || [null, null]));
     state.selectedRubs = JSON.parse(JSON.stringify(latest.rubs || [null, null]));
+    state.vegMethods = JSON.parse(JSON.stringify(latest.vegMethods || {}));
     state.selectedSnack = latest.snack ? JSON.parse(JSON.stringify(latest.snack)) : null;
     state.dinnerMethods = JSON.parse(JSON.stringify(latest.dinnerMethods || {}));
+    state.lunchProteinIdx = JSON.parse(JSON.stringify(latest.lunchProteinIdx || [null,null,null,null,null,null,null]));
     state.weekSetupDate = latest.date;
     saveLS(); // write it into localStorage so next load is instant
   }
@@ -1194,8 +1428,10 @@ async function init() {
       state.batchMethods = [null, null];
       state.selectedSauces = [null, null];
       state.selectedRubs = [null, null];
+      state.vegMethods = {};
       state.selectedSnack = null;
       state.dinnerMethods = {};
+      state.lunchProteinIdx = [null,null,null,null,null,null,null];
       state.leftovers = {};
       saveLS();
     }
@@ -1235,9 +1471,14 @@ async function init() {
 // ============================================================
 function goToPhase(n) {
   state.currentPhase = n;
-  // Restore phase nav (it may be hidden if we were in dashboard mode)
+  // Restore phase nav (it's always visible now, even in dashboard/reconfigure mode)
   const nav = document.getElementById('phaseNav');
   if(nav) nav.style.display = '';
+  // Hide reconfigure-bar when navigating into a real phase
+  const recBar = document.getElementById('reconfigureBar');
+  if(recBar) recBar.style.display = 'none';
+  // Drop the reconfigure-mode treatment on the nav tabs
+  if(nav) nav.classList.remove('reconfigure-mode');
   document.querySelectorAll('.phase-tab').forEach(t => {
     const p = parseInt(t.dataset.phase);
     t.classList.toggle('active', p===n);
@@ -1251,11 +1492,20 @@ function goToPhase(n) {
 // ============================================================
 function renderPhase(n) {
   const mc = document.getElementById('mainContent');
+  // Make sure the active tab class matches even if called directly (e.g. from init)
+  document.querySelectorAll('.phase-tab').forEach(t => {
+    const p = parseInt(t.dataset.phase);
+    if(!isNaN(p)) {
+      t.classList.toggle('active', p===n);
+      t.classList.toggle('completed', p<n);
+    }
+  });
   switch(n) {
     case 1: mc.innerHTML = renderPhaseCalendar(); break;
     case 2: mc.innerHTML = renderPhaseIngredients(); break;
     case 3: mc.innerHTML = renderPhase3(); break;
-    case 4: mc.innerHTML = renderPhase4(); break;
+    case 4: mc.innerHTML = renderPhasePerMeal(); break;
+    case 5: mc.innerHTML = renderPhase5(); break;
   }
 }
 
@@ -1344,21 +1594,20 @@ function renderPhaseIngredients() {
   }
 
   return `
-    <div class="quick-start-card" onclick="quickStart()">
-      <h2>⚡ Generate My Week</h2>
-      <p>Auto-spin everything and jump to your grocery list</p>
-    </div>
     <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;">
       <button class="btn btn-secondary" style="flex:1;border:2px solid var(--accent);color:var(--accent);" onclick="enterCustomWeekMode()">🧪 Build a Custom Week</button>
       ${healthToggle}
     </div>
     ${nutrientPanel}
     <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-        <div class="card-title">${w.name || 'Week '+(state.currentWeekIdx+1)}</div>
-        <select class="form-select" style="width:auto;padding:6px 10px;font-size:0.85rem;" onchange="switchWeek(this.value)">
-          ${state.rotation.map((r,i) => `<option value="${i}" ${i===state.currentWeekIdx%state.rotation.length?'selected':''}>${r.letter||r.name||'Week '+(i+1)}</option>`).join('')}
-        </select>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+        <div class="card-title" style="margin-bottom:0;">${w.name || 'Week '+(state.currentWeekIdx+1)}</div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <button class="btn-sm btn-swap" style="background:var(--accent-soft);color:var(--accent);font-size:0.8rem;padding:8px 12px;" onclick="randomizeIngredientsPage()" title="Pick a random rotation template (avoiding last week's)">🎲 Randomize</button>
+          <select class="form-select" style="width:auto;padding:6px 10px;font-size:0.85rem;" onchange="switchWeek(this.value)">
+            ${state.rotation.map((r,i) => `<option value="${i}" ${i===state.currentWeekIdx%state.rotation.length?'selected':''}>${r.letter||r.name||'Week '+(i+1)}</option>`).join('')}
+          </select>
+        </div>
       </div>
       <div class="card-subtitle">Select your ingredients for this week. Swap anything you'd like.</div>
       ${warnHtml}
@@ -2330,6 +2579,102 @@ function switchWeek(idx) {
   renderPhase(2);
 }
 
+// Randomize the ingredients page: pick any rotation template that wasn't used last week.
+// "Last week" = the most recent history entry. If no history, picks any template at random.
+function randomizeIngredientsPage() {
+  if(!state.rotation || state.rotation.length === 0) {
+    showToast('No rotation templates configured.');
+    return;
+  }
+  const lastWeekIdx = state.history.length > 0
+    ? (typeof state.history[0].rotationWeek === 'number' ? state.history[0].rotationWeek % state.rotation.length : -1)
+    : -1;
+  // Build pool of indices excluding last week's
+  let pool = state.rotation.map((_, i) => i).filter(i => i !== lastWeekIdx);
+  // If only one rotation exists or all were filtered out, fall back to all
+  if(pool.length === 0) pool = state.rotation.map((_, i) => i);
+  const pickIdx = pool[Math.floor(Math.random() * pool.length)];
+  state.currentWeekIdx = pickIdx;
+  const w = state.rotation[pickIdx];
+  state.weekIngredients = { proteins:[...w.proteins], carbs:[...w.carbs], vegetables:[...w.vegetables] };
+  state.leftovers = {};
+  saveLS();
+  renderPhase(2);
+  const weekName = w.letter || w.name || `Week ${pickIdx+1}`;
+  showToast(`Randomized to: ${weekName}`);
+}
+
+// Randomize the entire Phase 3 (Randomizer) page in one tap.
+// Picks methods → sauces → batch rubs → snack → daily dinners (proteins, sauces, methods, finishing rubs).
+function randomizeAllPhase3() {
+  const proteins = state.weekIngredients.proteins;
+  if(!proteins.length) {
+    showToast('Set up your ingredients first (Phase 2)');
+    return;
+  }
+  // Reset everything first so cascades are clean
+  state.batchMethods = [null, null];
+  state.selectedSauces = [null, null];
+  state.selectedRubs = [null, null];
+  state.vegMethods = {};
+  state.selectedSnack = null;
+  state.dinnerMethods = {};
+  state.lunchProteinIdx = [null,null,null,null,null,null,null];
+  
+  // 1) Methods (independent per protein)
+  proteins.forEach((p, pi) => {
+    const pool = getFilteredBatchMethodsForProtein(pi);
+    if(pool.length > 0) state.batchMethods[pi] = pool[Math.floor(Math.random() * pool.length)];
+  });
+  // 2) Sauces (shared pool depends on both methods)
+  proteins.forEach((p, pi) => {
+    const pool = getFilteredSaucesForProtein(pi);
+    if(pool.length > 0) state.selectedSauces[pi] = pool[Math.floor(Math.random() * pool.length)];
+  });
+  // 3) Random lunch protein assignment per day
+  state.lunchProteinIdx = state.calendar.map(d => {
+    if(d.lunch <= 0 || proteins.length < 2) return null;
+    return Math.random() < 0.5 ? 0 : 1;
+  });
+  // 4) Daily dinners (so dinner sauces feed batch rub pool calc)
+  state.calendar.forEach((d, i) => {
+    if(d.dinner <= 0 || !proteins.length) return;
+    const lunchIdx = state.lunchProteinIdx[i];
+    const dinIdx = (lunchIdx !== null && proteins.length > 1) ? (1 - lunchIdx) : Math.floor(Math.random() * proteins.length);
+    const pick = proteins[dinIdx];
+    const dinSauce = state.selectedSauces[dinIdx] || null;
+    const finishPool = getFilteredFinishingMethods(pick.name);
+    const dinMethod = finishPool.length > 0 ? finishPool[Math.floor(Math.random() * finishPool.length)] : null;
+    const rubPool = getDailyRubPool(pick.name, dinMethod?.name, dinSauce);
+    const dinRub = rubPool.length > 0 ? rubPool[Math.floor(Math.random() * rubPool.length)] : null;
+    state.dinnerMethods[i] = {
+      protein: pick.name,
+      sauce: dinSauce,
+      method: dinMethod,
+      rub: dinRub,
+      cookType: 'finishing'
+    };
+  });
+  // 5) Batch rubs LAST — pool depends on weekly + dinner sauces
+  proteins.forEach((p, pi) => {
+    const pool = getBatchRubPoolForProtein(pi);
+    if(pool.length > 0) state.selectedRubs[pi] = pool[Math.floor(Math.random() * pool.length)];
+  });
+  // 6) Snack
+  if(state.snacks.length > 0) {
+    state.selectedSnack = state.snacks[Math.floor(Math.random() * state.snacks.length)];
+  }
+  // 7) Vegetable prep methods (independent per veg — no cascade)
+  (state.weekIngredients.vegetables || []).forEach(vName => {
+    const pool = getVegMethodPool(vName);
+    if(pool.length > 0) state.vegMethods[vName] = pool[Math.floor(Math.random() * pool.length)];
+  });
+  saveLS();
+  renderPhase(3);
+  setTimeout(drawAllWheels, 50);
+  showToast('Whole week randomized!');
+}
+
 function toggleLeftover(key) {
   // If already has leftover, clicking removes it
   if(state.leftovers[key]) {
@@ -2395,14 +2740,22 @@ function saveLeftover(key, unit) {
 function showSwapOptions(type, idx) {
   const currentWeek = state.currentWeekIdx % state.rotation.length;
   let options = [];
+  const seen = new Set();
+  const pushOpt = (item) => {
+    const name = typeof item === 'string' ? item : item.name;
+    if(!name || seen.has(name)) return;
+    seen.add(name);
+    options.push(typeof item === 'string' ? {name:item} : {...item});
+  };
+  // Items from your other rotation weeks first…
   state.rotation.forEach((w,wi) => {
     if(wi === currentWeek) return;
     const items = type==='protein'?w.proteins:type==='carb'?w.carbs:w.vegetables;
-    items.forEach(item => {
-      const name = typeof item === 'string' ? item : item.name;
-      if(!options.find(o => o.name === name)) options.push(typeof item==='string'?{name:item}:{...item});
-    });
+    items.forEach(pushOpt);
   });
+  // …then the full catalog for this type, so every catalogued item is selectable
+  const catalog = type==='protein' ? ALL_PROTEINS : type==='carb' ? ALL_CARBS : ALL_VEGETABLES;
+  catalog.forEach(pushOpt);
   
   let html = `
     <div class="modal-header">
@@ -2544,6 +2897,11 @@ function renderPhaseCalendar() {
       </div>
     </div>
     
+    <div style="margin:16px 0;text-align:center;">
+      <button class="btn btn-outline" style="background:linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);color:white;border:none;padding:10px 20px;font-size:0.9rem;" onclick="quickStart()" title="Auto-spin everything and jump to your grocery list">⚡ Generate My Week</button>
+      <div style="font-size:0.75rem;color:var(--text3);margin-top:6px;">Skip ahead — auto-pick ingredients, methods, sauces, rubs, and dinners</div>
+    </div>
+    
     <div class="phase-actions">
       <div></div>
       <button class="btn btn-primary" onclick="goToPhase(2)">Next: Ingredients →</button>
@@ -2649,6 +3007,17 @@ function getFilteredBatchMethodsForProtein(proteinIdx) {
   if(!protein) return batchMethods;
   const compat = PROTEIN_BATCH_COMPAT[protein.name];
   return compat ? batchMethods.filter(m => compat.includes(m.name)) : batchMethods;
+}
+
+// Veg prep pool for a given vegetable name. Filtered by the veg's food group
+// (from NUTRIENT_DB). Falls back to a sensible default set for unmapped veggies.
+function getVegMethodPool(vegName) {
+  if(!vegName) return VEG_PREP_METHODS.slice();
+  const profile = NUTRIENT_DB[vegName];
+  const group = profile ? profile.foodGroup : null;
+  const allowed = (group && VEG_METHOD_COMPAT[group]) ? VEG_METHOD_COMPAT[group] : VEG_METHOD_DEFAULT;
+  const pool = VEG_PREP_METHODS.filter(m => allowed.includes(m.name));
+  return pool.length ? pool : VEG_PREP_METHODS.filter(m => VEG_METHOD_DEFAULT.includes(m.name));
 }
 
 // Weekly sauce pool: both sauce wheels should draw from sauces that work with BOTH
@@ -2762,6 +3131,64 @@ function getDailyRubPool(proteinName, methodName, sauce) {
   return pool;
 }
 
+// Batch rub pool for a given protein. Filtered by:
+// 1) sauces touching this protein during the week (intersection of compat lists)
+// 2) cooking method (skip "Brown Sugar-Salt" for wet/low-temp methods where sugar is wasted)
+// "Salt & Pepper" is always included as the universal fallback.
+// Returns from DEFAULT_BATCH_RUBS array (the 5 versatile batch rubs).
+function getBatchRubPoolForProtein(proteinIdx) {
+  const allRubs = DEFAULT_BATCH_RUBS;
+  const method = state.batchMethods[proteinIdx];
+  // Collect every sauce that will touch this protein during the week:
+  // - the protein's own weekly sauce
+  // - any dinner-day sauce assigned to this protein (whether explicitly set, or implicitly via opposite-of-lunch logic)
+  const weeklySauce = state.selectedSauces[proteinIdx];
+  const proteinName = state.weekIngredients.proteins[proteinIdx]?.name;
+  const sauceNames = new Set();
+  if(weeklySauce) sauceNames.add(weeklySauce.name);
+  // Scan dinner days for sauces tied to this protein
+  state.calendar.forEach((day, dayIdx) => {
+    if(day.dinner <= 0) return;
+    const dm = state.dinnerMethods[dayIdx];
+    if(!dm) return;
+    // Determine which protein this dinner uses
+    let dinProteinName = dm.protein;
+    if(!dinProteinName && proteinName) {
+      // Default-opposite-of-lunch logic
+      const lunchIdx = state.lunchProteinIdx[dayIdx];
+      if(lunchIdx !== null && lunchIdx !== undefined) {
+        const dinIdx = state.weekIngredients.proteins.length > 1 ? (1 - lunchIdx) : lunchIdx;
+        dinProteinName = state.weekIngredients.proteins[dinIdx]?.name;
+      }
+    }
+    if(dinProteinName === proteinName && dm.sauce) {
+      sauceNames.add(dm.sauce.name);
+    }
+  });
+  
+  // Filter rubs that work with EVERY sauce that touches this protein
+  let pool = allRubs.filter(rub => {
+    if(rub.name === 'Salt & Pepper') return true; // always valid
+    for(const sauceName of sauceNames) {
+      const compat = BATCH_RUB_COMPAT[sauceName];
+      if(!compat || !compat.includes(rub.name)) return false;
+    }
+    return true;
+  });
+  
+  // Method filter: drop "Brown Sugar-Salt" for wet/low-temp methods
+  const wetMethods = ['Slow Braise','One-Pot Simmer','Poach','Sous Vide','Pressure Cook'];
+  if(method && wetMethods.includes(method.name)) {
+    pool = pool.filter(r => r.name !== 'Brown Sugar-Salt');
+  }
+  
+  // Safety: always include Salt & Pepper if pool is empty
+  if(pool.length === 0) {
+    pool = allRubs.filter(r => r.name === 'Salt & Pepper');
+  }
+  return pool;
+}
+
 // Day-level dinner state shape helper
 function getDinner(dayIdx) {
   return state.dinnerMethods[dayIdx] || null;
@@ -2777,92 +3204,206 @@ function clearDinner(dayIdx) {
 }
 
 // --- RENDER ---
-// Helper: build a single per-protein cascade section (method → sauce)
-function renderProteinCascade(proteinIdx) {
-  const protein = state.weekIngredients.proteins[proteinIdx];
-  if(!protein) return '';
-  const bm = state.batchMethods[proteinIdx];
-  const sa = state.selectedSauces[proteinIdx];
-  const filteredBatch = getFilteredBatchMethodsForProtein(proteinIdx);
-  // Sauce is locked until BOTH proteins' methods are spun (so we can compute shared pool)
+// Helpers for individual wheel cells. Each returns the HTML for one wheel
+// (canvas + spin button + result), with optional "locked" state when upstream
+// dependencies aren't satisfied yet.
+
+// Generic wheel cell renderer. Used for per-protein wheels in a 2-column grid.
+function renderWheelCell({proteinIdx, label, accentColor, canvasId, btnId, spinType, quickRollFn,
+                           result, locked, lockMsg, hasItems, itemsEmptyMsg}) {
+  const labelHtml = label ? `<div class="protein-wheel-label" style="color:${accentColor};">${label}</div>` : '';
+  const inner = `
+    <div class="wheel-container ${locked ? 'wheel-locked' : ''}">
+      <div class="wheel-wrapper">
+        <div class="wheel-pointer"></div>
+        <canvas class="wheel-canvas" id="${canvasId}" width="600" height="600"></canvas>
+        <div class="wheel-center">🎲</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;">
+        <button class="spin-btn" id="${btnId}" onclick="spinWheel('${spinType}')" ${(locked || !hasItems || result) ? 'disabled' : ''}>
+          ${result ? '✓ Done' : 'Spin!'}
+        </button>
+        ${(!result && !locked && hasItems && quickRollFn) ? `<button class="btn btn-outline" style="padding:8px 16px;font-size:0.85rem;" onclick="${quickRollFn}">⚡ Quick</button>` : ''}
+      </div>
+      ${!hasItems && !locked ? `<div class="warning warning-yellow" style="margin-top:8px;font-size:0.8rem;">${itemsEmptyMsg || 'No options available'}</div>` : ''}
+    </div>
+    ${locked ? `<div class="wheel-lock-msg">🔒 ${lockMsg}</div>` : ''}
+    ${result || ''}
+  `;
+  return `<div class="protein-wheel-cell">${labelHtml}${inner}</div>`;
+}
+
+// Section: Batch Methods (per protein)
+function renderBatchMethodsSection() {
+  const proteins = state.weekIngredients.proteins;
+  if(!proteins.length) return '';
+  const tagColors = ['var(--accent)', 'var(--blue)'];
+  const cells = proteins.map((p, pi) => {
+    const bm = state.batchMethods[pi];
+    const filteredBatch = getFilteredBatchMethodsForProtein(pi);
+    const result = bm ? `
+      <div class="wheel-result show">
+        <strong>${bm.name}</strong><br>${bm.desc}
+        <br><span style="font-size:0.8rem;color:var(--text2);">Active: ${bm.activeTimeMins}m · Passive: ${bm.passiveTimeMins}m</span>
+      </div>
+      <div style="text-align:center;margin-top:8px;">
+        <button class="btn-sm btn-swap" onclick="respin('method${pi}')">↻ Re-spin</button>
+      </div>` : '';
+    return renderWheelCell({
+      proteinIdx: pi,
+      label: `${p.name}`,
+      accentColor: tagColors[pi] || 'var(--accent)',
+      canvasId: 'methodWheel' + pi,
+      btnId: 'spinMethod' + pi + 'Btn',
+      spinType: 'method' + pi,
+      quickRollFn: `quickRollMethod(${pi})`,
+      result,
+      locked: false,
+      hasItems: filteredBatch.length > 0,
+      itemsEmptyMsg: `No methods compatible with ${p.name}. Try swapping in Phase 2.`
+    });
+  }).join('');
+  return `
+    <div class="card">
+      <div class="card-title">🍳 Batch Cook Methods</div>
+      <div class="card-subtitle">How each protein gets cooked on Sunday.</div>
+      <div class="protein-wheel-grid">${cells}</div>
+    </div>
+  `;
+}
+
+// Section: Vegetable Prep Methods (per vegetable). Independent of the protein cascade —
+// each veg just gets its own prep method, so these are never locked.
+function renderVegMethodsSection() {
+  const vegetables = state.weekIngredients.vegetables || [];
+  if(!vegetables.length) return '';
+  const cells = vegetables.map((vName, vi) => {
+    const chosen = state.vegMethods[vName];
+    const pool = getVegMethodPool(vName);
+    const result = chosen ? `
+      <div class="wheel-result show">
+        <strong>${chosen.icon ? chosen.icon + ' ' : ''}${chosen.name}</strong><br>${chosen.desc}
+      </div>
+      <div style="text-align:center;margin-top:8px;">
+        <button class="btn-sm btn-swap" onclick="respin('vegMethod${vi}')">↻ Re-spin</button>
+      </div>` : '';
+    return renderWheelCell({
+      proteinIdx: vi,
+      label: vName,
+      accentColor: 'var(--green)',
+      canvasId: 'vegMethodWheel' + vi,
+      btnId: 'spinVegMethod' + vi + 'Btn',
+      spinType: 'vegMethod' + vi,
+      quickRollFn: `quickRollVegMethod(${vi})`,
+      result,
+      locked: false,
+      hasItems: pool.length > 0,
+      itemsEmptyMsg: 'No prep methods available for this vegetable.'
+    });
+  }).join('');
+  return `
+    <div class="card">
+      <div class="card-title">🥦 Vegetable Prep Methods</div>
+      <div class="card-subtitle">How each vegetable gets prepped on Sunday. Independent of the protein cascade — spin these any time.</div>
+      <div class="protein-wheel-grid">${cells}</div>
+    </div>
+  `;
+}
+
+// Section: Sauces (shared pool, two wheels)
+function renderSaucesSection() {
+  const proteins = state.weekIngredients.proteins;
+  if(!proteins.length) return '';
   const bothMethodsSpun = state.batchMethods[0] && state.batchMethods[1];
   const sauceLocked = !bothMethodsSpun;
   const sharedPool = getSharedSaucePool();
   const usingShared = sharedPool && sharedPool.length > 0;
-  const lockMsg = '<div class="warning warning-yellow" style="margin:12px 0;text-align:center;">🔒 Spin both batch methods first (the sauce pool is computed from both)</div>';
-
-  const methodResult = bm ? `
-    <div class="wheel-result show">
-      <strong>${bm.name}</strong><br>${bm.desc}
-      <br><span style="font-size:0.85rem;color:var(--text2);">Active: ${bm.activeTimeMins}m · Passive: ${bm.passiveTimeMins}m</span>
-    </div>
-    <div style="text-align:center;margin-top:8px;">
-      <button class="btn-sm btn-swap" onclick="respin('method${proteinIdx}')">↻ Re-spin</button>
-    </div>` : '';
-
-  const sauceResult = sa ? `
-    <div class="wheel-result show">
-      <strong>${sa.name}</strong> — ${sa.desc}
-      <br><span style="font-size:0.8rem;color:var(--text2);">${sa.prep||''}</span>
-    </div>
-    <div style="text-align:center;margin-top:8px;">
-      <button class="btn-sm btn-swap" onclick="respin('sauce${proteinIdx}')">↻ Re-spin</button>
-    </div>` : '';
-
-  // Sauce subtitle explains the filtering logic
-  let sauceSubtitle;
+  
+  let subtitle;
   if(sauceLocked) {
-    sauceSubtitle = 'Both proteins need their batch methods spun before sauces can be filtered.';
+    subtitle = 'Spin both batch methods first — sauce options are filtered to ones that work with both.';
   } else if(usingShared) {
-    sauceSubtitle = `Filtered to sauces that work with both proteins and both cook methods${proteinIdx === 1 && state.selectedSauces[0] ? ', and differ in cuisine from ' + state.selectedSauces[0].name : ''}.`;
+    subtitle = `Sauces filtered to those that work with both proteins and both cook methods. Sauce 2 tries to differ in cuisine from Sauce 1 for variety.`;
   } else {
-    sauceSubtitle = `No sauces work for both proteins + methods — falling back to sauces that suit ${protein.name} with ${bm.name}.`;
+    subtitle = `No sauces work for both proteins + methods — falling back to per-protein compatibility.`;
   }
-
+  
   const tagColors = ['var(--accent)', 'var(--blue)'];
-  const accent = tagColors[proteinIdx] || 'var(--accent)';
-
-  return `
-    <div class="card" style="border-left:4px solid ${accent};">
-      <div style="font-size:0.75rem;font-weight:700;color:${accent};text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">Protein ${proteinIdx + 1}</div>
-      <div class="card-title" style="margin-bottom:4px;">🥩 ${protein.name}</div>
-      <div class="card-subtitle">Batch method + sauce pairing for this protein</div>
-
-      <h4 style="margin:12px 0 8px;font-size:0.95rem;">🍳 Batch Prep Method</h4>
-      <div class="wheel-container">
-        <div class="wheel-wrapper">
-          <div class="wheel-pointer"></div>
-          <canvas class="wheel-canvas" id="methodWheel${proteinIdx}" width="600" height="600"></canvas>
-          <div class="wheel-center">🎲</div>
-        </div>
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;">
-          <button class="spin-btn" id="spinMethod${proteinIdx}Btn" onclick="spinWheel('method${proteinIdx}')" ${bm?'disabled':''}>
-            ${bm?'✓ Done':'Spin!'}
-          </button>
-          ${!bm && filteredBatch.length > 0 ? `<button class="btn btn-outline" style="padding:8px 16px;font-size:0.85rem;" onclick="quickRollMethod(${proteinIdx})">⚡ Quick Pick</button>` : ''}
-        </div>
-        ${filteredBatch.length === 0 ? `<div class="warning warning-red" style="margin-top:8px;">No methods compatible with ${protein.name}. Try swapping this protein in Phase 2.</div>` : ''}
+  const cells = proteins.map((p, pi) => {
+    const sa = state.selectedSauces[pi];
+    const pool = sauceLocked ? [] : getFilteredSaucesForProtein(pi);
+    const result = sa ? `
+      <div class="wheel-result show">
+        <strong>${sa.name}</strong> — ${sa.desc}
+        <br><span style="font-size:0.8rem;color:var(--text2);">${sa.prep||''}</span>
       </div>
-      ${methodResult}
+      <div style="text-align:center;margin-top:8px;">
+        <button class="btn-sm btn-swap" onclick="respin('sauce${pi}')">↻ Re-spin</button>
+      </div>` : '';
+    return renderWheelCell({
+      proteinIdx: pi,
+      label: `Sauce ${pi+1}`,
+      accentColor: tagColors[pi] || 'var(--accent)',
+      canvasId: 'sauceWheel' + pi,
+      btnId: 'spinSauce' + pi + 'Btn',
+      spinType: 'sauce' + pi,
+      quickRollFn: `quickRollSauce(${pi})`,
+      result,
+      locked: sauceLocked,
+      lockMsg: 'Pick both batch methods first',
+      hasItems: pool.length > 0,
+      itemsEmptyMsg: 'No compatible sauces — try different methods.'
+    });
+  }).join('');
+  return `
+    <div class="card">
+      <div class="card-title">🫙 Weekly Sauces</div>
+      <div class="card-subtitle">${subtitle}</div>
+      <div class="protein-wheel-grid">${cells}</div>
+    </div>
+  `;
+}
 
-      <h4 style="margin:16px 0 8px;font-size:0.95rem;">🫙 Sauce</h4>
-      <div style="font-size:0.8rem;color:var(--text2);margin-bottom:8px;">${sauceSubtitle}</div>
-      ${sauceLocked ? lockMsg : `
-        <div class="wheel-container">
-          <div class="wheel-wrapper">
-            <div class="wheel-pointer"></div>
-            <canvas class="wheel-canvas" id="sauceWheel${proteinIdx}" width="600" height="600"></canvas>
-            <div class="wheel-center">🎲</div>
-          </div>
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;">
-            <button class="spin-btn" id="spinSauce${proteinIdx}Btn" onclick="spinWheel('sauce${proteinIdx}')" ${sa?'disabled':''}>
-              ${sa?'✓ Selected':'Spin!'}
-            </button>
-            ${!sa ? `<button class="btn btn-outline" style="padding:8px 16px;font-size:0.85rem;" onclick="quickRollSauce(${proteinIdx})">⚡ Quick Pick</button>` : ''}
-          </div>
-        </div>
-      `}
-      ${sauceResult}
+// Section: Batch Rubs (per protein, depends on weekly sauce(s))
+function renderBatchRubsSection() {
+  const proteins = state.weekIngredients.proteins;
+  if(!proteins.length) return '';
+  const tagColors = ['var(--accent)', 'var(--blue)'];
+  // Locked until this protein has a sauce — rub pool depends on it
+  const cells = proteins.map((p, pi) => {
+    const rub = state.selectedRubs[pi];
+    const sa = state.selectedSauces[pi];
+    const locked = !sa;
+    const pool = locked ? [] : getBatchRubPoolForProtein(pi);
+    const result = rub ? `
+      <div class="wheel-result show">
+        <strong>${rub.name}</strong>
+        <br><span style="font-size:0.8rem;color:var(--text2);">${rub.ingredients}</span>
+        ${rub.note ? `<br><em style="font-size:0.75rem;color:var(--text3);">${rub.note}</em>` : ''}
+      </div>
+      <div style="text-align:center;margin-top:8px;">
+        <button class="btn-sm btn-swap" onclick="respin('batchRub${pi}')">↻ Re-spin</button>
+      </div>` : '';
+    return renderWheelCell({
+      proteinIdx: pi,
+      label: `${p.name}`,
+      accentColor: tagColors[pi] || 'var(--accent)',
+      canvasId: 'batchRubWheel' + pi,
+      btnId: 'spinBatchRub' + pi + 'Btn',
+      spinType: 'batchRub' + pi,
+      quickRollFn: `quickRollBatchRub(${pi})`,
+      result,
+      locked,
+      lockMsg: 'Pick this protein\'s sauce first',
+      hasItems: pool.length > 0,
+      itemsEmptyMsg: 'No compatible batch rubs — Salt & Pepper will work.'
+    });
+  }).join('');
+  return `
+    <div class="card">
+      <div class="card-title">🧂 Batch Rubs</div>
+      <div class="card-subtitle">Versatile, FODMAP-friendly rubs applied on Sunday before batch cooking. Filtered to work under each protein's weekly sauce. Daily dinner rubs layer on top of these for cuisine accents.</div>
+      <div class="protein-wheel-grid">${cells}</div>
     </div>
   `;
 }
@@ -2870,7 +3411,7 @@ function renderProteinCascade(proteinIdx) {
 function renderPhase3() {
   const proteins = state.weekIngredients.proteins;
 
-  // Step 4: Snack
+  // Snack
   const snackResult = state.selectedSnack ? `
     <div class="wheel-result show">
       <strong>🍎 ${state.selectedSnack.name}</strong><br>${state.selectedSnack.ingredients}
@@ -2889,7 +3430,7 @@ function renderPhase3() {
         <div class="card-title" style="margin-bottom:0;">🍽️ Daily Dinner Spins</div>
         <button class="btn btn-primary" style="padding:8px 16px;font-size:0.85rem;" onclick="rollWeekDinners()">🎲 Roll Whole Week</button>
       </div>
-      <div class="card-subtitle">Tap any day to pick protein, sauce, cook method, and rub. Each spinner filters by the one before it.</div>
+      <div class="card-subtitle">Tap any day to pick protein, sauce, cook method, and finishing rub. Each spinner filters by the one before it.</div>
       ${dinnerDays.map(dd => {
         const dm = state.dinnerMethods[dd.idx];
         const hasAny = dm && (dm.protein || dm.sauce || dm.method || dm.rub);
@@ -2918,16 +3459,39 @@ function renderPhase3() {
       }).join('')}
     </div>` : '';
 
-  // Build per-protein cascades
-  const cascades = proteins.map((_, idx) => renderProteinCascade(idx)).join('');
+  // Proteins overview card — informational, shows what was picked in Phase 2
+  const tagColors = ['var(--accent)', 'var(--blue)'];
+  const proteinsOverview = `
+    <div class="card">
+      <div class="card-title">🥩 Your Proteins</div>
+      <div class="card-subtitle">Set in Phase 2. Each gets its own batch method and rub; the two share a sauce pool.</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        ${proteins.map((p, pi) => `
+          <div style="padding:10px 12px;border-radius:var(--radius-sm);background:var(--bg);border-left:3px solid ${tagColors[pi]||'var(--accent)'};">
+            <div style="font-size:0.7rem;font-weight:700;color:${tagColors[pi]||'var(--accent)'};text-transform:uppercase;letter-spacing:0.5px;">Protein ${pi+1}</div>
+            <div style="font-weight:600;font-size:0.95rem;">${p.name}</div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
 
   return `
     <div class="card" style="background:var(--accent-soft);border:none;">
-      <div style="font-size:0.85rem;color:var(--accent);font-weight:600;">🍳 Each protein gets its own batch method and sauce</div>
-      <div style="font-size:0.8rem;color:var(--text2);margin-top:4px;">Pick how to batch-cook each protein separately, then pair it with a complementary sauce. Protein 2 tries to differ in cuisine from Protein 1 for variety.</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <div>
+          <div style="font-size:0.85rem;color:var(--accent);font-weight:600;">🍳 Cascade: Method → Sauce → Rub → Daily Dinner</div>
+          <div style="font-size:0.8rem;color:var(--text2);margin-top:4px;">Each section unlocks as you spin the one before it. Locked sections stay visible — they just grey out until ready.</div>
+        </div>
+        <button class="btn btn-primary" style="padding:10px 16px;font-size:0.85rem;flex-shrink:0;" onclick="randomizeAllPhase3()" title="Randomize methods, sauces, rubs, snack, and all dinners in one tap">🎲 Randomize Whole Page</button>
+      </div>
     </div>
 
-    ${cascades}
+    ${proteinsOverview}
+    ${renderBatchMethodsSection()}
+    ${renderSaucesSection()}
+    ${renderBatchRubsSection()}
+    ${renderVegMethodsSection()}
 
     <div class="card">
       <div class="card-title">🍎 Weekly Snack</div>
@@ -2956,7 +3520,7 @@ function renderPhase3() {
     
     <div class="phase-actions">
       <button class="btn btn-secondary" onclick="goToPhase(2)">← Back</button>
-      <button class="btn btn-primary" onclick="goToPhase(4)">Next: Grocery List →</button>
+      <button class="btn btn-primary" onclick="goToPhase(4)">Next: Per-Meal →</button>
     </div>
   `;
 }
@@ -2966,12 +3530,13 @@ function renderPhase3() {
 // Track which day's dinner editor is open, and which spin is in progress
 let currentDinnerDay = null;
 let activeDinnerSpin = null;
-let dinnerEditorSource = 'phase3'; // 'phase3' | 'dashboard'
+let dinnerEditorSource = 'phase3'; // 'phase3' | 'dashboard' | 'permeal'
 
 // Entry point — tap a day in the dinner section
 function openDinnerEditor(dayIdx, source) {
   currentDinnerDay = dayIdx;
-  dinnerEditorSource = source || (state.weekSetupComplete ? 'dashboard' : 'phase3');
+  // Default source: per-meal page if we're sitting on it, dashboard if week is set up, else phase3
+  dinnerEditorSource = source || (state.currentPhase === 4 ? 'permeal' : (state.weekSetupComplete ? 'dashboard' : 'phase3'));
   renderDinnerEditor();
 }
 
@@ -2981,6 +3546,8 @@ function closeDinnerEditor() {
   saveLS();
   if(dinnerEditorSource === 'dashboard') {
     renderDashboard();
+  } else if(dinnerEditorSource === 'permeal') {
+    renderPhase(4);
   } else {
     renderPhase(3);
     setTimeout(drawAllWheels, 50);
@@ -3347,19 +3914,33 @@ function suggestSauceForDinner(method, proteinName) {
 
 // --- RESPIN (cascade-aware) ---
 function respin(type) {
-  // type is one of: 'method0', 'method1', 'sauce0', 'sauce1', 'snack'
+  // type is one of: 'method0', 'method1', 'sauce0', 'sauce1', 'batchRub0', 'batchRub1', 'snack'
   if(type === 'method0' || type === 'method1') {
     const pi = type === 'method0' ? 0 : 1;
     state.batchMethods[pi] = null;
-    // Cascade: both sauces depend on both methods (shared pool), so clear both
+    // Cascade: both sauces depend on both methods (shared pool), so clear both, plus rubs
     state.selectedSauces[0] = null;
     state.selectedSauces[1] = null;
+    state.selectedRubs[0] = null;
+    state.selectedRubs[1] = null;
   } else if(type === 'sauce0') {
     state.selectedSauces[0] = null;
     // Protein 1's sauce diverges from protein 0's — re-roll for fresh cuisine check
     state.selectedSauces[1] = null;
+    // Both rubs depend on their respective sauces — clear both
+    state.selectedRubs[0] = null;
+    state.selectedRubs[1] = null;
   } else if(type === 'sauce1') {
     state.selectedSauces[1] = null;
+    state.selectedRubs[1] = null;
+  } else if(type === 'batchRub0') {
+    state.selectedRubs[0] = null;
+  } else if(type === 'batchRub1') {
+    state.selectedRubs[1] = null;
+  } else if(type.startsWith('vegMethod')) {
+    const vi = parseInt(type.replace('vegMethod',''), 10);
+    const vegName = state.weekIngredients.vegetables[vi];
+    if(vegName) delete state.vegMethods[vegName];
   } else if(type === 'snack') {
     state.selectedSnack = null;
   }
@@ -3370,9 +3951,11 @@ function respin(type) {
 function resetSpins() {
   state.batchMethods = [null, null];
   state.selectedSauces = [null, null];
-  state.selectedRubs = [null, null]; // legacy cleanup — not used weekly anymore
+  state.selectedRubs = [null, null]; // batch rubs — applied Sunday
+  state.vegMethods = {};
   state.selectedSnack = null;
   state.dinnerMethods = {};
+  state.lunchProteinIdx = [null,null,null,null,null,null,null];
   renderPhase(3);
   setTimeout(drawAllWheels, 50);
 }
@@ -3385,9 +3968,11 @@ function quickRollMethod(proteinIdx) {
   const pool = getFilteredBatchMethodsForProtein(proteinIdx);
   if(!pool.length) return;
   state.batchMethods[proteinIdx] = pool[Math.floor(Math.random() * pool.length)];
-  // Cascade: clear both sauces (shared pool depends on both methods)
+  // Cascade: clear both sauces (shared pool depends on both methods) and both rubs
   state.selectedSauces[0] = null;
   state.selectedSauces[1] = null;
+  state.selectedRubs[0] = null;
+  state.selectedRubs[1] = null;
   saveLS();
   renderPhase(3);
   setTimeout(drawAllWheels, 50);
@@ -3397,7 +3982,31 @@ function quickRollSauce(proteinIdx) {
   const pool = getFilteredSaucesForProtein(proteinIdx);
   if(!pool.length) return;
   state.selectedSauces[proteinIdx] = pool[Math.floor(Math.random() * pool.length)];
-  if(proteinIdx === 0) state.selectedSauces[1] = null; // cascade
+  if(proteinIdx === 0) {
+    state.selectedSauces[1] = null; // cascade: protein 1 sauce
+    state.selectedRubs[1] = null;   // and its rub
+  }
+  state.selectedRubs[proteinIdx] = null; // this protein's rub depended on the old sauce
+  saveLS();
+  renderPhase(3);
+  setTimeout(drawAllWheels, 50);
+}
+
+function quickRollBatchRub(proteinIdx) {
+  const pool = getBatchRubPoolForProtein(proteinIdx);
+  if(!pool.length) return;
+  state.selectedRubs[proteinIdx] = pool[Math.floor(Math.random() * pool.length)];
+  saveLS();
+  renderPhase(3);
+  setTimeout(drawAllWheels, 50);
+}
+
+function quickRollVegMethod(vegIdx) {
+  const vegName = state.weekIngredients.vegetables[vegIdx];
+  if(!vegName) return;
+  const pool = getVegMethodPool(vegName);
+  if(!pool.length) return;
+  state.vegMethods[vegName] = pool[Math.floor(Math.random() * pool.length)];
   saveLS();
   renderPhase(3);
   setTimeout(drawAllWheels, 50);
@@ -3442,8 +4051,10 @@ function quickRollDay(dayIdx) {
   const proteins = state.weekIngredients.proteins;
   if(!proteins.length) { showToast('Set up your ingredients first (Phase 2)'); return; }
 
-  // Pick random protein
-  const protein = proteins[Math.floor(Math.random() * proteins.length)];
+  // Pick protein opposite to lunch (so the day has variety between lunch and dinner)
+  const lunchIdx = getLunchProteinIdxForDay(dayIdx);
+  const dinIdx = proteins.length > 1 ? (1 - lunchIdx) : 0;
+  const protein = proteins[dinIdx];
   const expandSauces = false;
   const cookType = 'finishing';
 
@@ -3486,7 +4097,10 @@ function rollWeekDinners() {
   const proteins = state.weekIngredients.proteins;
   if(!proteins.length) { showToast('Set up your ingredients first (Phase 2)'); return; }
   dinnerDays.forEach(dd => {
-    const protein = proteins[Math.floor(Math.random() * proteins.length)];
+    // Pick protein opposite to lunch (so the day has variety between lunch and dinner)
+    const lunchIdx = getLunchProteinIdxForDay(dd.idx);
+    const dinIdx = proteins.length > 1 ? (1 - lunchIdx) : 0;
+    const protein = proteins[dinIdx];
     const cookType = 'finishing';
     let saucePool = getDailySaucePool(protein.name, false);
     if(!saucePool.length) saucePool = getDailySaucePool(protein.name, true);
@@ -3511,12 +4125,29 @@ function rollWeekDinners() {
 function drawAllWheels() {
   const proteins = state.weekIngredients.proteins;
   proteins.forEach((_, pi) => {
+    // Method wheel — always drawable
     const batchItems = getFilteredBatchMethodsForProtein(pi).map(m => m.name);
     drawWheel('methodWheel' + pi, batchItems.length > 0 ? batchItems : ['No compatible methods']);
-    if(state.batchMethods[pi]) {
+    // Sauce wheel — only draw items if both methods are spun (else placeholder)
+    const bothMethodsSpun = state.batchMethods[0] && state.batchMethods[1];
+    if(bothMethodsSpun) {
       const sauceItems = getFilteredSaucesForProtein(pi).map(s => s.name);
       drawWheel('sauceWheel' + pi, sauceItems.length > 0 ? sauceItems : ['No compatible sauces']);
+    } else {
+      drawWheel('sauceWheel' + pi, ['Pick methods first']);
     }
+    // Batch rub wheel — only draw items if this protein's sauce is spun
+    if(state.selectedSauces[pi]) {
+      const rubItems = getBatchRubPoolForProtein(pi).map(r => r.name);
+      drawWheel('batchRubWheel' + pi, rubItems.length > 0 ? rubItems : ['Salt & Pepper']);
+    } else {
+      drawWheel('batchRubWheel' + pi, ['Pick sauce first']);
+    }
+  });
+  // Vegetable prep wheels — one per vegetable, independent of the cascade
+  (state.weekIngredients.vegetables || []).forEach((vName, vi) => {
+    const vegItems = getVegMethodPool(vName).map(m => m.name);
+    drawWheel('vegMethodWheel' + vi, vegItems.length > 0 ? vegItems : ['No methods']);
   });
   drawWheel('snackWheel', state.snacks.map(s => s.name));
 }
@@ -3525,16 +4156,38 @@ const phaseRenderObserver = new MutationObserver(() => {
   if(document.getElementById('methodWheel0')) drawAllWheels();
 });
 
+// Registry of wheel state — tracks what each canvas is showing so the click handler
+// can map a click coordinate back to the right item index, and so a resize redraws
+// at the correct size with the correct rotation.
+const wheelRegistry = {};
+let _wheelResizeObserver = null;
+let _wheelResizeRaf = null;
+
+// Compute the desired CSS size for a wheel canvas. Falls back gracefully when
+// the canvas isn't in the DOM yet (returns 300, the desktop default).
+function _wheelDisplaySize(canvas) {
+  if(!canvas) return 300;
+  // Prefer the canvas's parent .wheel-wrapper width — that's the source of truth
+  // and matches the CSS @media breakpoint without needing JS to read window width.
+  const wrapper = canvas.closest('.wheel-wrapper');
+  const w = wrapper ? wrapper.clientWidth : canvas.clientWidth;
+  // Cap & floor: at least 200, at most 360. Avoids silly sizes during transient layouts.
+  if(!w || w < 200) return 300;
+  return Math.min(360, Math.max(200, Math.round(w)));
+}
+
 // ============================================================
-// WHEEL DRAWING & SPINNING (iOS-compatible, Retina-aware)
+// WHEEL DRAWING & SPINNING (iOS-compatible, Retina-aware, click-to-select)
 // ============================================================
 function drawWheel(canvasId, items, rotation=0) {
   const canvas = document.getElementById(canvasId);
   if(!canvas || !items || items.length === 0) return;
   
-  // Retina / HiDPI support — critical for sharp text on iOS
+  // Retina / HiDPI support — critical for sharp text on iOS.
+  // Display size now follows the wrapper's CSS width so resize never offsets
+  // the canvas vs the .wheel-pointer (which is positioned by CSS, not JS).
   const dpr = window.devicePixelRatio || 1;
-  const displaySize = 300; // CSS size
+  const displaySize = _wheelDisplaySize(canvas);
   canvas.style.width = displaySize + 'px';
   canvas.style.height = displaySize + 'px';
   canvas.width = displaySize * dpr;
@@ -3584,6 +4237,186 @@ function drawWheel(canvasId, items, rotation=0) {
   ctx.fillStyle = 'white';
   ctx.fill();
   ctx.restore();
+  
+  // Cache state for click-to-select + resize redraw
+  wheelRegistry[canvasId] = { items: items.slice(), rotation, arc, displaySize };
+  
+  // Bind click handler once per canvas
+  if(!canvas._clickBound) {
+    canvas._clickBound = true;
+    canvas.addEventListener('click', _wheelClickHandler);
+    canvas.style.cursor = 'pointer';
+  }
+  
+  // Hook up the resize observer once globally
+  _ensureWheelResizeObserver();
+  const wrapper = canvas.closest('.wheel-wrapper');
+  if(_wheelResizeObserver && wrapper && !wrapper._observed) {
+    wrapper._observed = true;
+    wrapper._canvasId = canvasId;
+    _wheelResizeObserver.observe(wrapper);
+  }
+}
+
+// Build the resize observer lazily — redraws every visible wheel at its current
+// CSS size, preserving the cached rotation so the result label stays aligned.
+function _ensureWheelResizeObserver() {
+  if(_wheelResizeObserver || typeof ResizeObserver === 'undefined') return;
+  _wheelResizeObserver = new ResizeObserver(() => {
+    // Coalesce multiple entries into a single rAF — bursty during window resize.
+    if(_wheelResizeRaf) return;
+    _wheelResizeRaf = requestAnimationFrame(() => {
+      _wheelResizeRaf = null;
+      Object.keys(wheelRegistry).forEach(id => {
+        const canvas = document.getElementById(id);
+        if(!canvas) { delete wheelRegistry[id]; return; }
+        const cached = wheelRegistry[id];
+        if(!cached) return;
+        // Skip if the canvas is mid-spin animation — the animation loop will redraw.
+        // We detect this by checking whether the wrapper's parent is in the DOM and visible.
+        drawWheel(id, cached.items, cached.rotation);
+      });
+    });
+  });
+  // Also handle window resize directly — Safari sometimes lags ResizeObserver on tab switches.
+  window.addEventListener('resize', () => {
+    if(_wheelResizeRaf) return;
+    _wheelResizeRaf = requestAnimationFrame(() => {
+      _wheelResizeRaf = null;
+      Object.keys(wheelRegistry).forEach(id => {
+        const canvas = document.getElementById(id);
+        if(!canvas) { delete wheelRegistry[id]; return; }
+        const cached = wheelRegistry[id];
+        if(cached) drawWheel(id, cached.items, cached.rotation);
+      });
+    });
+  });
+}
+
+// Translate a click on the wheel canvas into a segment index, then pick that option.
+// Pure selection — no spin animation. Picking the placeholder labels (e.g. "Pick methods first")
+// is a no-op because they're filtered out before the spinType handler is reached.
+function _wheelClickHandler(e) {
+  const canvas = e.currentTarget;
+  const cached = wheelRegistry[canvas.id];
+  if(!cached || !cached.items || cached.items.length === 0) return;
+  // If a spin is in progress on this canvas, ignore the click
+  if(_isWheelSpinning(canvas.id)) return;
+  
+  const rect = canvas.getBoundingClientRect();
+  const x = (e.clientX - rect.left) - cached.displaySize/2;
+  const y = (e.clientY - rect.top) - cached.displaySize/2;
+  // Don't trigger on a tap inside the center hub (where Spin button text sits)
+  if(Math.hypot(x,y) < 28) return;
+  // Don't trigger outside the wheel circle
+  if(Math.hypot(x,y) > cached.displaySize/2 - 6) return;
+  
+  // Canvas angle: pointer is at -π/2 (top). drawWheel draws segment i centered at
+  //   center_i = rotation + i*arc - π/2 + arc/2
+  // So segment-index for an arbitrary angle θ = atan2(y,x) is:
+  //   i = round( (θ - rotation + π/2 - arc/2) / arc ) mod items.length
+  let theta = Math.atan2(y, x);
+  let i = Math.round((theta - cached.rotation + Math.PI/2 - cached.arc/2) / cached.arc);
+  i = ((i % cached.items.length) + cached.items.length) % cached.items.length;
+  
+  _applyWheelSelection(canvas.id, i);
+}
+
+// Map a canvas → which spin "type" it represents, then run the same onResult
+// handler spinWheel/spinDinner would have run. This keeps cascade logic centralized.
+function _applyWheelSelection(canvasId, idx) {
+  // Phase-3 weekly wheels
+  let m;
+  if((m = canvasId.match(/^methodWheel(\d+)$/))) {
+    const pi = parseInt(m[1]);
+    const pool = getFilteredBatchMethodsForProtein(pi);
+    if(!pool.length || !pool[idx]) return;
+    state.batchMethods[pi] = pool[idx];
+    state.selectedSauces[0] = null; state.selectedSauces[1] = null;
+    state.selectedRubs[0] = null; state.selectedRubs[1] = null;
+    saveLS(); renderPhase(3); setTimeout(drawAllWheels, 50);
+    return;
+  }
+  if((m = canvasId.match(/^sauceWheel(\d+)$/))) {
+    const pi = parseInt(m[1]);
+    // Match drawAllWheels gating: sauce wheel only accepts a click when BOTH methods are picked.
+    const bothMethodsSpun = state.batchMethods[0] && state.batchMethods[1];
+    if(!bothMethodsSpun) return;
+    const pool = getFilteredSaucesForProtein(pi);
+    if(!pool.length || !pool[idx]) return;
+    state.selectedSauces[pi] = pool[idx];
+    if(pi === 0) { state.selectedSauces[1] = null; state.selectedRubs[1] = null; }
+    state.selectedRubs[pi] = null;
+    saveLS(); renderPhase(3); setTimeout(drawAllWheels, 50);
+    return;
+  }
+  if((m = canvasId.match(/^batchRubWheel(\d+)$/))) {
+    const pi = parseInt(m[1]);
+    // Match drawAllWheels gating: batch rub only accepts a click when this protein's sauce is picked.
+    if(!state.selectedSauces[pi]) return;
+    const pool = getBatchRubPoolForProtein(pi);
+    if(!pool.length || !pool[idx]) return;
+    state.selectedRubs[pi] = pool[idx];
+    saveLS(); renderPhase(3); setTimeout(drawAllWheels, 50);
+    return;
+  }
+  if((m = canvasId.match(/^vegMethodWheel(\d+)$/))) {
+    const vi = parseInt(m[1]);
+    const vegName = state.weekIngredients.vegetables[vi];
+    const pool = getVegMethodPool(vegName);
+    if(!pool.length || !pool[idx]) return;
+    state.vegMethods[vegName] = pool[idx];
+    saveLS(); renderPhase(3); setTimeout(drawAllWheels, 50);
+    return;
+  }
+  if(canvasId === 'snackWheel') {
+    if(!state.snacks[idx]) return;
+    state.selectedSnack = state.snacks[idx];
+    saveLS(); renderPhase(3); setTimeout(drawAllWheels, 50);
+    return;
+  }
+  // Daily dinner wheels (in modal)
+  if(canvasId === 'dinnerSauceWheel' && currentDinnerDay !== null) {
+    const dm = state.dinnerMethods[currentDinnerDay] || {};
+    if(!dm.protein) return;
+    const pool = getDailySaucePool(dm.protein, !!dm.expandSauces);
+    if(!pool.length || !pool[idx]) return;
+    state.dinnerMethods[currentDinnerDay] = { ...dm, sauce: pool[idx], method: null, rub: null };
+    saveLS(); renderDinnerEditor();
+    return;
+  }
+  if(canvasId === 'dinnerMethodWheel' && currentDinnerDay !== null) {
+    const dm = state.dinnerMethods[currentDinnerDay] || {};
+    if(!dm.protein || !dm.sauce) return;
+    const pool = getDailyMethodPool(dm.protein, dm.cookType || 'finishing', dm.sauce);
+    if(!pool.length || !pool[idx]) return;
+    state.dinnerMethods[currentDinnerDay] = { ...dm, method: pool[idx], rub: null };
+    saveLS(); renderDinnerEditor();
+    return;
+  }
+  if(canvasId === 'dinnerRubWheel' && currentDinnerDay !== null) {
+    const dm = state.dinnerMethods[currentDinnerDay] || {};
+    if(!dm.method) return;
+    const pool = getDailyRubPool(dm.protein, dm.method.name, dm.sauce);
+    if(!pool.length || !pool[idx]) return;
+    state.dinnerMethods[currentDinnerDay] = { ...dm, rub: pool[idx], rubSkipped: false };
+    saveLS(); renderDinnerEditor();
+    return;
+  }
+}
+
+// Helper: is a spin currently animating on this canvas?
+// Used to disable click-to-select mid-spin so the user can't double-fire.
+function _isWheelSpinning(canvasId) {
+  // Phase-3 wheels track in activeSpins set
+  let m;
+  if((m = canvasId.match(/^methodWheel(\d+)$/))) return activeSpins && activeSpins.has('method'+m[1]);
+  if((m = canvasId.match(/^sauceWheel(\d+)$/))) return activeSpins && activeSpins.has('sauce'+m[1]);
+  if((m = canvasId.match(/^batchRubWheel(\d+)$/))) return activeSpins && activeSpins.has('batchRub'+m[1]);
+  if((m = canvasId.match(/^vegMethodWheel(\d+)$/))) return activeSpins && activeSpins.has('vegMethod'+m[1]);
+  if(canvasId === 'snackWheel') return activeSpins && activeSpins.has('snack');
+  if(canvasId.startsWith('dinner')) return !!activeDinnerSpin;
+  return false;
 }
 
 function spinWheel(type) {
@@ -3591,9 +4424,11 @@ function spinWheel(type) {
   
   let canvasId, items, sourceItems, onResult;
   
-  // Parse per-protein types: method0, method1, sauce0, sauce1
+  // Parse per-protein types: method0, method1, sauce0, sauce1, batchRub0, batchRub1
   const methodMatch = type.match(/^method(\d+)$/);
   const sauceMatch = type.match(/^sauce(\d+)$/);
+  const batchRubMatch = type.match(/^batchRub(\d+)$/);
+  const vegMethodMatch = type.match(/^vegMethod(\d+)$/);
   
   if(methodMatch) {
     const pi = parseInt(methodMatch[1]);
@@ -3606,6 +4441,9 @@ function spinWheel(type) {
       // (both proteins' sauces depend on both methods via getSharedSaucePool)
       state.selectedSauces[0] = null;
       state.selectedSauces[1] = null;
+      // Cascade: also clear both batch rubs (rub depends on sauce)
+      state.selectedRubs[0] = null;
+      state.selectedRubs[1] = null;
       activeSpins.delete(type);
       renderPhase(3);
       setTimeout(drawAllWheels, 50);
@@ -3620,7 +4458,33 @@ function spinWheel(type) {
       // If protein 0's sauce changed, protein 1's cuisine-divergence filter is stale — clear it
       if(pi === 0) {
         state.selectedSauces[1] = null;
+        state.selectedRubs[1] = null;
       }
+      // Clear this protein's batch rub since it depended on the old sauce
+      state.selectedRubs[pi] = null;
+      activeSpins.delete(type);
+      renderPhase(3);
+      setTimeout(drawAllWheels, 50);
+    };
+  } else if(batchRubMatch) {
+    const pi = parseInt(batchRubMatch[1]);
+    canvasId = 'batchRubWheel' + pi;
+    sourceItems = getBatchRubPoolForProtein(pi);
+    items = sourceItems.map(r => r.name);
+    onResult = (idx) => {
+      state.selectedRubs[pi] = sourceItems[idx];
+      activeSpins.delete(type);
+      renderPhase(3);
+      setTimeout(drawAllWheels, 50);
+    };
+  } else if(vegMethodMatch) {
+    const vi = parseInt(vegMethodMatch[1]);
+    const vegName = state.weekIngredients.vegetables[vi];
+    canvasId = 'vegMethodWheel' + vi;
+    sourceItems = getVegMethodPool(vegName);
+    items = sourceItems.map(m => m.name);
+    onResult = (idx) => {
+      state.vegMethods[vegName] = sourceItems[idx];
       activeSpins.delete(type);
       renderPhase(3);
       setTimeout(drawAllWheels, 50);
@@ -3677,13 +4541,75 @@ function spinWheel(type) {
 // ============================================================
 // PHASE 4: OUTPUT
 // ============================================================
-function renderPhase4() {
+// PHASE 4: PER-MEAL BREAKDOWN — its own page between Randomizer and Grocery List.
+// Has its own randomization controls so the user can re-roll lunch protein
+// assignments and dinner picks day-by-day or for the whole week without leaving the page.
+function renderPhasePerMeal() {
+  const tdee = calcTDEE();
+  const proteins = state.weekIngredients.proteins;
+  const hasAnyMeals = state.calendar.some(d => d.lunch > 0 || d.dinner > 0);
+  
+  // Empty-state nudges
+  if(!hasAnyMeals) {
+    return `
+      <div class="card">
+        <div class="card-title">🍽️ Per-Meal Breakdown</div>
+        <div class="warning warning-yellow">Add some meals on the Calendar page first — there's nothing to break down yet.</div>
+      </div>
+      <div class="phase-actions">
+        <button class="btn btn-secondary" onclick="goToPhase(3)">← Back</button>
+        <button class="btn btn-primary" onclick="goToPhase(1)">Go to Calendar →</button>
+      </div>
+    `;
+  }
+  if(!proteins.length) {
+    return `
+      <div class="card">
+        <div class="card-title">🍽️ Per-Meal Breakdown</div>
+        <div class="warning warning-yellow">Pick your proteins on the Ingredients page first.</div>
+      </div>
+      <div class="phase-actions">
+        <button class="btn btn-secondary" onclick="goToPhase(3)">← Back</button>
+        <button class="btn btn-primary" onclick="goToPhase(2)">Go to Ingredients →</button>
+      </div>
+    `;
+  }
+  
+  const mealBreakdown = renderMealBreakdownInteractive();
+  
+  return `
+    <div class="card" style="background:var(--accent-soft);border:none;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <div>
+          <div style="font-size:0.85rem;color:var(--accent);font-weight:600;">🍽️ Per-Meal Breakdown</div>
+          <div style="font-size:0.8rem;color:var(--text2);margin-top:4px;">Re-roll any day's choices, or randomize the whole page in one tap.</div>
+        </div>
+        <button class="btn btn-primary" style="padding:10px 16px;font-size:0.85rem;flex-shrink:0;" onclick="randomizePerMealPage()" title="Re-roll lunch protein assignments and every dinner">🎲 Randomize Whole Page</button>
+      </div>
+    </div>
+    
+    ${tdee ? '' : '<div class="warning warning-yellow">Set your body stats via the 🏋️ button in the header to see personalized portion sizes.</div>'}
+    
+    <div class="card">
+      <div class="card-title">🍽️ Per-Meal Breakdown</div>
+      <div class="card-subtitle">Each day shows what you'll eat at lunch and dinner. Use the 🎲 buttons to re-roll a single day.</div>
+      ${mealBreakdown}
+    </div>
+    
+    <div class="phase-actions">
+      <button class="btn btn-secondary" onclick="goToPhase(3)">← Back</button>
+      <button class="btn btn-primary" onclick="goToPhase(5)">Next: Grocery List →</button>
+    </div>
+  `;
+}
+
+// PHASE 5: GROCERY LIST (was Phase 4 before the per-meal page got its own slot)
+function renderPhase5() {
   const groceryData = buildGroceryList();
   const pantryHtml = renderPantryChecklist(groceryData.neededStaples);
   const athleteHtml = renderAthleteEssentials();
   const nutritionHtml = renderNutritionNotes();
   const groceryHtml = renderGroceryList(groceryData);
-  const mealBreakdown = renderMealBreakdown();
   
   const w = state.rotation[state.currentWeekIdx % state.rotation.length];
   const weekLetter = w ? (w.letter || 'Week '+(state.currentWeekIdx+1)) : '';
@@ -3726,13 +4652,8 @@ function renderPhase4() {
     
     ${renderWeeklyEatingPlan()}
     
-    <div class="card">
-      <div class="card-title">🍽️ Per-Meal Breakdown</div>
-      ${mealBreakdown}
-    </div>
-    
     <div class="phase-actions" style="flex-wrap:wrap;">
-      <button class="btn btn-secondary" onclick="goToPhase(3)">← Back</button>
+      <button class="btn btn-secondary" onclick="goToPhase(4)">← Back</button>
       <button class="btn btn-primary" onclick="saveWeek()">✅ Save Week & Finish</button>
     </div>
     <div class="disclaimer">This tool is not a replacement for professional dietitian advice.</div>
@@ -3833,6 +4754,19 @@ function buildGroceryList() {
     }
   });
 
+  // Batch rubs (weekly — applied Sunday before batch cooking)
+  const addedBatchRubs = new Set();
+  state.selectedRubs.forEach(rub => {
+    if(!rub || addedBatchRubs.has(rub.name)) return;
+    addedBatchRubs.add(rub.name);
+    (rub.freshIngredients||[]).forEach(fi => {
+      produce.push({name:fi, qty:'', tags:['RUB']});
+    });
+    (rub.pantryStaples||[]).forEach(ps => {
+      if(!state.pantryChecklist[ps] && !neededStaples.includes(ps)) neededStaples.push(ps);
+    });
+  });
+
   // Daily dinner extras: any sauce the user picked beyond the weekly 2, plus per-day rubs
   const weeklySauceNames = new Set(state.selectedSauces.filter(Boolean).map(s => s.name));
   const addedDinnerSauces = new Set();
@@ -3877,16 +4811,21 @@ function buildGroceryList() {
 }
 
 function renderPantryChecklist(needed) {
-  // Collect all possible staples from sauces + rubs
+  // Collect all possible staples from sauces + rubs + batch rubs
   let allStaples = new Set();
-  ['salt','black pepper','olive oil','soy sauce','garlic powder','onion powder'].forEach(s=>allStaples.add(s));
+  ['kosher salt','salt','black pepper','olive oil','soy sauce'].forEach(s=>allStaples.add(s));
   state.sauces.forEach(s => (s.pantryStaples||[]).forEach(p => allStaples.add(p)));
   state.rubs.forEach(r => r.ingredients.split(',').map(s=>s.trim()).forEach(i => allStaples.add(i)));
+  DEFAULT_BATCH_RUBS.forEach(r => (r.pantryStaples||[]).forEach(p => allStaples.add(p)));
   
   // Only show staples relevant to this week's selections
   let relevantStaples = new Set();
   state.selectedSauces.forEach(s => {
     if(s && s.pantryStaples) s.pantryStaples.forEach(p => relevantStaples.add(p));
+  });
+  // Weekly batch rubs
+  state.selectedRubs.forEach(r => {
+    if(r && r.pantryStaples) r.pantryStaples.forEach(p => relevantStaples.add(p));
   });
   // Per-day dinner rubs and expanded sauces
   Object.values(state.dinnerMethods || {}).forEach(dm => {
@@ -3899,7 +4838,7 @@ function renderPantryChecklist(needed) {
     }
   });
   // Always show baseline
-  ['salt','black pepper','olive oil','soy sauce','garlic powder','onion powder'].forEach(s=>relevantStaples.add(s));
+  ['kosher salt','black pepper','olive oil'].forEach(s=>relevantStaples.add(s));
   
   const sorted = [...relevantStaples].sort((a,b) => {
     const aChecked = state.pantryChecklist[a]||false;
@@ -3921,7 +4860,7 @@ function renderPantryChecklist(needed) {
 function togglePantry(item) {
   state.pantryChecklist[item] = !state.pantryChecklist[item];
   saveLS();
-  renderPhase(4);
+  renderPhase(5);
 }
 
 function renderAthleteEssentials() {
@@ -3937,7 +4876,7 @@ function renderAthleteEssentials() {
 function toggleAthlete(item) {
   state.athleteChecklist[item] = !state.athleteChecklist[item];
   saveLS();
-  renderPhase(4);
+  renderPhase(5);
 }
 
 function renderNutritionNotes() {
@@ -4190,33 +5129,293 @@ function renderMealBreakdown() {
     }
     if(training === 'Rest Day') trainingTag = '<span class="workout-tag rest">[REST DAY]</span>';
     
+    // Determine lunch protein for this day (random, but cached so it's stable)
+    const lunchPIdx = getLunchProteinIdxForDay(i);
+    const lunchProtein = state.weekIngredients.proteins[lunchPIdx] || prot1;
+    const lunchCarb = state.weekIngredients.carbs[lunchPIdx] || carb1;
+    const lunchSauce = state.selectedSauces[lunchPIdx] || sauce;
+    
     let html = `<div class="meal-day"><div class="meal-day-title">${DAYS_FULL[i]} ${trainingTag}</div>`;
     if(day.lunch > 0) {
-      const protGrams = Math.round((tdee.proteinG / mealsToday * 4) / (prot1.protein||22) * 100 / 28.35);
-      html += `<div class="meal-detail">🍱 <strong>Lunch</strong> (${day.lunch} ${day.lunch>1?'people':'person'}): ${prot1.name} + ${carb1.name} + vegs, ${sauce?sauce.name+' sauce':''}</div>`;
+      html += `<div class="meal-detail">🍱 <strong>Lunch</strong> (${day.lunch} ${day.lunch>1?'people':'person'}): ${lunchProtein.name} + ${lunchCarb.name} + vegs, ${lunchSauce?lunchSauce.name+' sauce':''}</div>`;
       html += `<div class="meal-your-portion">Your plate: ~${Math.round(tdee.proteinG/mealsToday)}g protein, ~${Math.round(tdee.carbG/mealsToday)}g carbs, ~${Math.round(tdee.fatG/mealsToday)}g fat = ${calPerMeal} cal</div>`;
     }
     if(day.dinner > 0) {
       const dm = state.dinnerMethods[i];
+      // Default dinner protein is the OTHER protein from lunch — flips between days
+      const defaultDinPIdx = state.weekIngredients.proteins.length > 1 ? (1 - lunchPIdx) : lunchPIdx;
+      const defaultDinProtein = state.weekIngredients.proteins[defaultDinPIdx];
+      const dinProtein = (dm && dm.protein) || (defaultDinProtein ? defaultDinProtein.name : null);
       // Pull what's set for this day, falling back to weekly defaults where empty
-      const dinProtein = (dm && dm.protein) || (prot2 ? prot2.name : null);
-      const dinSauce = (dm && dm.sauce) || sauce2;
+      const dinPIdx = state.weekIngredients.proteins.findIndex(p => p.name === dinProtein);
+      const dinSauce = (dm && dm.sauce) || (dinPIdx >= 0 ? state.selectedSauces[dinPIdx] : null) || sauce2;
+      const dinCarb = (dinPIdx >= 0 ? state.weekIngredients.carbs[dinPIdx] : null) || carb2;
       let dinMethod = dm && dm.method;
       if(!dinMethod) {
         // Fall back to that protein's weekly batch method
-        const pIdx = state.weekIngredients.proteins.findIndex(p => p.name === dinProtein);
-        if(pIdx >= 0) dinMethod = state.batchMethods[pIdx];
+        if(dinPIdx >= 0) dinMethod = state.batchMethods[dinPIdx];
         if(!dinMethod) dinMethod = state.batchMethods[1] || state.batchMethods[0];
       }
       const dinRub = dm && dm.rub;
-      const cookLabel = dm && dm.cookType === 'fresh' ? ' (fresh)' : '';
+      const isFresh = dm && dm.cookType === 'fresh';
+      const cookLabel = isFresh ? ' (fresh)' : '';
       const rubLabel = dinRub ? `, ${dinRub.name} rub` : '';
-      html += `<div class="meal-detail">🍽️ <strong>Dinner</strong> (${day.dinner} ${day.dinner>1?'people':'person'}): ${dinProtein || '?'} + ${carb2?carb2.name:''} + vegs${dinSauce?', '+dinSauce.name+' sauce':''}${dinMethod?' — '+dinMethod.name+cookLabel:''}${rubLabel}</div>`;
+      html += `<div class="meal-detail">🍽️ <strong>Dinner</strong> (${day.dinner} ${day.dinner>1?'people':'person'}): ${dinProtein || '?'} + ${dinCarb?dinCarb.name:''} + vegs${dinSauce?', '+dinSauce.name+' sauce':''}${dinMethod?' — '+dinMethod.name+cookLabel:''}${rubLabel}</div>`;
+      // For "cook from fresh" dinners, surface the raw protein weight that ISN'T being batch-prepped
+      if(isFresh && dinProtein) {
+        const freshGrams = day.dinner * 150; // 150g raw per portion, matches buildGroceryList
+        const freshLbs = Math.round((freshGrams / 453.592) * 100) / 100;
+        const freshOz = Math.round((freshGrams / 28.3495) * 10) / 10;
+        html += `<div class="meal-your-portion" style="color:var(--blue);">🥩 Fresh (not batch-prepped): ~${freshGrams}g raw ${dinProtein} <span style="color:var(--text3);">(${freshLbs} lbs · ${freshOz} oz)</span></div>`;
+      }
       html += `<div class="meal-your-portion">Your plate: ~${Math.round(tdee.proteinG/mealsToday)}g protein, ~${Math.round(tdee.carbG/mealsToday)}g carbs, ~${Math.round(tdee.fatG/mealsToday)}g fat = ${calPerMeal} cal</div>`;
     }
     html += '</div>';
     return html;
   }).join('') + (state.selectedSnack ? `<div class="meal-day"><div class="meal-day-title">🍎 Featured Snack</div><div class="meal-detail">${state.selectedSnack.name} — ${state.selectedSnack.ingredients}</div></div>` : '');
+}
+
+// Same content as renderMealBreakdown but each day card has a 🎲 button
+// to re-roll just that day's choices. Used by Phase 4 (Per-Meal page).
+function renderMealBreakdownInteractive() {
+  const tdee = calcTDEE();
+  const proteins = state.weekIngredients.proteins;
+  
+  return state.calendar.map((day, i) => {
+    if(day.lunch===0 && day.dinner===0) return '';
+    const mealsToday = (day.lunch>0?1:0) + (day.dinner>0?1:0);
+    const calPerMeal = tdee ? Math.round(tdee.goalCal / Math.max(mealsToday,1)) : 0;
+    const prot1 = proteins[0];
+    const carb1 = state.weekIngredients.carbs[0];
+    const carb2 = state.weekIngredients.carbs[1] || carb1;
+    const sauce = state.selectedSauces[0];
+    const sauce2 = state.selectedSauces[1] || sauce;
+    
+    const training = day.training || 'None';
+    let trainingTag = '';
+    if(training !== 'None' && training !== 'Rest Day') {
+      const timeOrder = {Morning:1,Afternoon:2,Evening:3};
+      const tTime = timeOrder[training]||2;
+      if(day.lunch>0 && tTime >= 2) trainingTag = '<span class="workout-tag pre">[PRE-WORKOUT]</span>';
+      else if(day.dinner>0 && tTime <= 2) trainingTag = '<span class="workout-tag post">[POST-WORKOUT]</span>';
+    }
+    if(training === 'Rest Day') trainingTag = '<span class="workout-tag rest">[REST DAY]</span>';
+    
+    const lunchPIdx = getLunchProteinIdxForDay(i);
+    const lunchProtein = proteins[lunchPIdx] || prot1;
+    const lunchCarb = state.weekIngredients.carbs[lunchPIdx] || carb1;
+    const lunchSauce = state.selectedSauces[lunchPIdx] || sauce;
+    
+    let html = `
+      <div class="meal-day">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+          <div class="meal-day-title" style="margin-bottom:0;">${DAYS_FULL[i]} ${trainingTag}</div>
+          <button class="btn-sm btn-swap" style="background:var(--accent-soft);color:var(--accent);font-size:0.75rem;" onclick="randomizePerMealDay(${i})" title="Re-roll this day's lunch protein and dinner picks">🎲 Re-roll day</button>
+        </div>`;
+    if(day.lunch > 0) {
+      html += `<div class="meal-detail">🍱 <strong>Lunch</strong> (${day.lunch} ${day.lunch>1?'people':'person'}): ${lunchProtein ? lunchProtein.name : '?'} + ${lunchCarb ? lunchCarb.name : '?'} + vegs${lunchSauce?', '+lunchSauce.name+' sauce':''}</div>`;
+      if(tdee) html += `<div class="meal-your-portion">Your plate: ~${Math.round(tdee.proteinG/mealsToday)}g protein, ~${Math.round(tdee.carbG/mealsToday)}g carbs, ~${Math.round(tdee.fatG/mealsToday)}g fat = ${calPerMeal} cal</div>`;
+    }
+    if(day.dinner > 0) {
+      const dm = state.dinnerMethods[i];
+      const defaultDinPIdx = proteins.length > 1 ? (1 - lunchPIdx) : lunchPIdx;
+      const defaultDinProtein = proteins[defaultDinPIdx];
+      const dinProtein = (dm && dm.protein) || (defaultDinProtein ? defaultDinProtein.name : null);
+      const dinPIdx = proteins.findIndex(p => p.name === dinProtein);
+      const dinSauce = (dm && dm.sauce) || (dinPIdx >= 0 ? state.selectedSauces[dinPIdx] : null) || sauce2;
+      const dinCarb = (dinPIdx >= 0 ? state.weekIngredients.carbs[dinPIdx] : null) || carb2;
+      let dinMethod = dm && dm.method;
+      if(!dinMethod) {
+        if(dinPIdx >= 0) dinMethod = state.batchMethods[dinPIdx];
+        if(!dinMethod) dinMethod = state.batchMethods[1] || state.batchMethods[0];
+      }
+      const dinRub = dm && dm.rub;
+      const isFresh = dm && dm.cookType === 'fresh';
+      const cookLabel = isFresh ? ' (fresh)' : '';
+      const rubLabel = dinRub ? `, ${dinRub.name} rub` : '';
+      html += `<div class="meal-detail">🍽️ <strong>Dinner</strong> (${day.dinner} ${day.dinner>1?'people':'person'}): ${dinProtein || '?'} + ${dinCarb?dinCarb.name:''} + vegs${dinSauce?', '+dinSauce.name+' sauce':''}${dinMethod?' — '+dinMethod.name+cookLabel:''}${rubLabel}</div>`;
+      if(isFresh && dinProtein) {
+        const freshGrams = day.dinner * 150;
+        const freshLbs = Math.round((freshGrams / 453.592) * 100) / 100;
+        const freshOz = Math.round((freshGrams / 28.3495) * 10) / 10;
+        html += `<div class="meal-your-portion" style="color:var(--blue);">🥩 Fresh (not batch-prepped): ~${freshGrams}g raw ${dinProtein} <span style="color:var(--text3);">(${freshLbs} lbs · ${freshOz} oz)</span></div>`;
+      }
+      if(tdee) html += `<div class="meal-your-portion">Your plate: ~${Math.round(tdee.proteinG/mealsToday)}g protein, ~${Math.round(tdee.carbG/mealsToday)}g carbs, ~${Math.round(tdee.fatG/mealsToday)}g fat = ${calPerMeal} cal</div>`;
+      // Quick edit link for full dinner editor (modal)
+      html += `<div style="text-align:right;margin-top:6px;"><button class="btn-sm btn-swap" style="font-size:0.7rem;" onclick="openDinnerEditor(${i}, 'permeal')">✏️ Edit dinner details</button></div>`;
+    }
+    html += '</div>';
+    return html;
+  }).join('') + (state.selectedSnack ? `<div class="meal-day"><div class="meal-day-title">🍎 Featured Snack</div><div class="meal-detail">${state.selectedSnack.name} — ${state.selectedSnack.ingredients}</div></div>` : '');
+}
+
+// Re-roll lunch protein assignment + dinner pick (protein/sauce/method/rub) for a single day.
+// Preserves all the cascading filter rules used by Generate-My-Week / Randomize-Whole-Page.
+function randomizePerMealDay(dayIdx) {
+  const proteins = state.weekIngredients.proteins;
+  if(!proteins.length) { showToast('Pick proteins first (Phase 2)'); return; }
+  const day = state.calendar[dayIdx];
+  if(!day || (day.lunch === 0 && day.dinner === 0)) return;
+  
+  // Re-roll lunch protein
+  if(day.lunch > 0 && proteins.length > 1) {
+    state.lunchProteinIdx[dayIdx] = Math.random() < 0.5 ? 0 : 1;
+  } else if(day.lunch > 0) {
+    state.lunchProteinIdx[dayIdx] = 0;
+  }
+  
+  // Re-roll dinner — same logic randomizeAllPhase3 uses
+  if(day.dinner > 0) {
+    const lunchIdx = state.lunchProteinIdx[dayIdx];
+    const dinIdx = (lunchIdx !== null && proteins.length > 1) ? (1 - lunchIdx) : Math.floor(Math.random() * proteins.length);
+    const pick = proteins[dinIdx];
+    const dinSauce = state.selectedSauces[dinIdx] || null;
+    const finishPool = (typeof getFilteredFinishingMethods === 'function') ? getFilteredFinishingMethods(pick.name) : [];
+    const dinMethod = finishPool.length > 0 ? finishPool[Math.floor(Math.random() * finishPool.length)] : null;
+    const rubPool = getDailyRubPool(pick.name, dinMethod?.name, dinSauce);
+    const dinRub = rubPool.length > 0 ? rubPool[Math.floor(Math.random() * rubPool.length)] : null;
+    state.dinnerMethods[dayIdx] = {
+      protein: pick.name,
+      sauce: dinSauce,
+      method: dinMethod,
+      rub: dinRub,
+      cookType: 'finishing'
+    };
+  } else {
+    delete state.dinnerMethods[dayIdx];
+  }
+  
+  saveLS();
+  renderPhase(4);
+  showToast(`${DAYS_FULL[dayIdx]} re-rolled`);
+}
+
+// Re-roll lunch protein assignments + every dinner pick (no batch-method/sauce churn).
+// Distinct from randomizeAllPhase3, which also re-rolls weekly methods/sauces/rubs/snack
+// — that's a Phase-3 concern. This page is just about per-day variety.
+function randomizePerMealPage() {
+  const proteins = state.weekIngredients.proteins;
+  if(!proteins.length) { showToast('Pick proteins first (Phase 2)'); return; }
+  
+  // Lunch protein per day
+  state.lunchProteinIdx = state.calendar.map(d => {
+    if(d.lunch <= 0 || proteins.length < 2) return null;
+    return Math.random() < 0.5 ? 0 : 1;
+  });
+  
+  // Dinner picks per day
+  state.dinnerMethods = {};
+  state.calendar.forEach((d, i) => {
+    if(d.dinner <= 0 || !proteins.length) return;
+    const lunchIdx = state.lunchProteinIdx[i];
+    const dinIdx = (lunchIdx !== null && proteins.length > 1) ? (1 - lunchIdx) : Math.floor(Math.random() * proteins.length);
+    const pick = proteins[dinIdx];
+    const dinSauce = state.selectedSauces[dinIdx] || null;
+    const finishPool = (typeof getFilteredFinishingMethods === 'function') ? getFilteredFinishingMethods(pick.name) : [];
+    const dinMethod = finishPool.length > 0 ? finishPool[Math.floor(Math.random() * finishPool.length)] : null;
+    const rubPool = getDailyRubPool(pick.name, dinMethod?.name, dinSauce);
+    const dinRub = rubPool.length > 0 ? rubPool[Math.floor(Math.random() * rubPool.length)] : null;
+    state.dinnerMethods[i] = {
+      protein: pick.name,
+      sauce: dinSauce,
+      method: dinMethod,
+      rub: dinRub,
+      cookType: 'finishing'
+    };
+  });
+  
+  saveLS();
+  renderPhase(4);
+  showToast('Per-meal page re-rolled');
+}
+
+// ============================================================
+// LUNCH/DINNER PROTEIN ASSIGNMENT
+// ============================================================
+// Returns the protein index (0 or 1) assigned to lunch on a given day.
+// First call for a day picks randomly and caches the result so the assignment
+// is stable across re-renders within the same week.
+function getLunchProteinIdxForDay(dayIdx) {
+  const proteins = state.weekIngredients.proteins;
+  if(!proteins.length) return 0;
+  if(proteins.length === 1) return 0;
+  if(state.lunchProteinIdx[dayIdx] === null || state.lunchProteinIdx[dayIdx] === undefined) {
+    state.lunchProteinIdx[dayIdx] = Math.random() < 0.5 ? 0 : 1;
+    saveLS();
+  }
+  return state.lunchProteinIdx[dayIdx];
+}
+
+// Returns the protein index used for dinner on a given day.
+// If the user has explicitly set a dinner protein, use that.
+// Otherwise, default to the OPPOSITE of the lunch protein for that day.
+function getDinnerProteinIdxForDay(dayIdx) {
+  const proteins = state.weekIngredients.proteins;
+  if(!proteins.length) return 0;
+  const dm = state.dinnerMethods[dayIdx];
+  if(dm && dm.protein) {
+    const idx = proteins.findIndex(p => p.name === dm.protein);
+    if(idx >= 0) return idx;
+  }
+  if(proteins.length === 1) return 0;
+  const lunchIdx = getLunchProteinIdxForDay(dayIdx);
+  return 1 - lunchIdx;
+}
+
+// Returns the cookType for a given day's dinner. 'fresh' = cook from raw,
+// 'finishing' = reheat/finish post-batch (the default).
+function getDinnerCookTypeForDay(dayIdx) {
+  const dm = state.dinnerMethods[dayIdx];
+  return (dm && dm.cookType) || 'finishing';
+}
+
+// Computes per-protein batch quantities needed on Sunday based on the
+// lunch/dinner assignments and dinner cook types (fresh dinners aren't batched).
+// Returns an array indexed by protein, with totalGrams (and lbs/oz for tooltips).
+function computeBatchQuantitiesPerProtein() {
+  const proteins = state.weekIngredients.proteins;
+  const proteinPerPerson = 150; // grams, matches buildGroceryList
+  const result = proteins.map(p => ({
+    name: p.name,
+    lunchPortions: 0,
+    finishingDinnerPortions: 0,
+    freshDinnerPortions: 0,
+    grams: 0,
+    lbs: 0,
+    oz: 0
+  }));
+  
+  state.calendar.forEach((day, i) => {
+    // Lunch goes to the assigned lunch protein (always batch-cooked)
+    if(day.lunch > 0 && proteins.length > 0) {
+      const lunchIdx = getLunchProteinIdxForDay(i);
+      if(result[lunchIdx]) {
+        result[lunchIdx].lunchPortions += day.lunch;
+      }
+    }
+    // Dinner — only count if cookType is 'finishing' (post-batch reheat)
+    if(day.dinner > 0 && proteins.length > 0) {
+      const dinIdx = getDinnerProteinIdxForDay(i);
+      const cookType = getDinnerCookTypeForDay(i);
+      if(result[dinIdx]) {
+        if(cookType === 'fresh') {
+          result[dinIdx].freshDinnerPortions += day.dinner;
+        } else {
+          result[dinIdx].finishingDinnerPortions += day.dinner;
+        }
+      }
+    }
+  });
+  
+  // Convert portions to grams/lbs/oz (only batch-cooked portions count)
+  result.forEach(r => {
+    const batchPortions = r.lunchPortions + r.finishingDinnerPortions;
+    r.grams = Math.round(batchPortions * proteinPerPerson);
+    r.lbs = Math.round((r.grams / 453.592) * 100) / 100;
+    r.oz = Math.round((r.grams / 28.3495) * 10) / 10;
+  });
+  
+  return result;
 }
 
 // ============================================================
@@ -4468,8 +5667,10 @@ async function saveWeek() {
     batchMethod: state.batchMethods[0] || null, // legacy field for older readers
     sauces: state.selectedSauces,
     rubs: state.selectedRubs,
+    vegMethods: JSON.parse(JSON.stringify(state.vegMethods)),
     snack: state.selectedSnack,
     dinnerMethods: state.dinnerMethods,
+    lunchProteinIdx: state.lunchProteinIdx,
     macros: calcTDEE(),
     groceryList: buildGroceryText()
   };
@@ -4523,7 +5724,7 @@ function quickStart() {
   // Load calendar template
   if(state.calendarTemplate) state.calendar = JSON.parse(JSON.stringify(state.calendarTemplate));
   
-  // Auto-pick per-protein batch methods and sauces
+  // Auto-pick per-protein batch methods, sauces, then batch rubs (cascade order)
   state.batchMethods = [null, null];
   state.selectedSauces = [null, null];
   state.selectedRubs = [null, null];
@@ -4538,7 +5739,9 @@ function quickStart() {
       const anyBatch = state.methods.filter(m => m.type === 'batch');
       state.batchMethods[pi] = anyBatch.length > 0 ? anyBatch[Math.floor(Math.random() * anyBatch.length)] : null;
     }
-    // Sauce for this protein (protein 1 diverges from protein 0's cuisine)
+  });
+  // Sauces — pick after both methods are set so the shared pool works
+  state.weekIngredients.proteins.forEach((protein, pi) => {
     const saucePool = getFilteredSaucesForProtein(pi);
     if(saucePool.length > 0) {
       state.selectedSauces[pi] = saucePool[Math.floor(Math.random() * saucePool.length)];
@@ -4548,18 +5751,52 @@ function quickStart() {
   // Auto-pick snack
   state.selectedSnack = state.snacks[Math.floor(Math.random()*state.snacks.length)];
   
-  // Auto-pick dinner proteins and methods
+  // Auto-pick lunch protein assignment per day (random)
+  state.lunchProteinIdx = state.calendar.map((d, i) => {
+    if(d.lunch <= 0 || state.weekIngredients.proteins.length < 2) return null;
+    return Math.random() < 0.5 ? 0 : 1;
+  });
+  
+  // Auto-pick dinner: protein opposite of lunch + sauce + finishing method + finishing rub
   state.dinnerMethods = {};
   const proteins = state.weekIngredients.proteins;
   state.calendar.forEach((d,i) => {
     if(d.dinner > 0 && proteins.length > 0) {
-      const pick = proteins[Math.random() < 0.5 ? 0 : Math.min(1, proteins.length-1)];
+      // Default to opposite-of-lunch protein
+      const lunchIdx = state.lunchProteinIdx[i];
+      const dinIdx = (lunchIdx !== null && proteins.length > 1) ? (1 - lunchIdx) : Math.floor(Math.random() * proteins.length);
+      const pick = proteins[dinIdx];
+      // Sauce — pull from this protein's weekly sauce by default (fast, sensible)
+      const dinSauce = state.selectedSauces[dinIdx] || null;
+      // Finishing method (cookType: 'finishing' = post-batch reheat)
       const finishPool = getFilteredFinishingMethods(pick.name);
+      const dinMethod = finishPool.length > 0 ? finishPool[Math.floor(Math.random()*finishPool.length)] : null;
+      // Finishing rub (the cuisine-specific layer on top)
+      const rubPool = getDailyRubPool(pick.name, dinMethod?.name, dinSauce);
+      const dinRub = rubPool.length > 0 ? rubPool[Math.floor(Math.random() * rubPool.length)] : null;
       state.dinnerMethods[i] = {
         protein: pick.name,
-        method: finishPool.length > 0 ? finishPool[Math.floor(Math.random()*finishPool.length)] : null
+        sauce: dinSauce,
+        method: dinMethod,
+        rub: dinRub,
+        cookType: 'finishing'
       };
     }
+  });
+  
+  // Auto-pick batch rubs LAST — pool depends on weekly sauce + any dinner sauces touching that protein
+  state.weekIngredients.proteins.forEach((protein, pi) => {
+    const rubPool = getBatchRubPoolForProtein(pi);
+    if(rubPool.length > 0) {
+      state.selectedRubs[pi] = rubPool[Math.floor(Math.random() * rubPool.length)];
+    }
+  });
+
+  // Auto-pick a prep method for each vegetable (independent of the cascade)
+  state.vegMethods = {};
+  (state.weekIngredients.vegetables || []).forEach(vName => {
+    const pool = getVegMethodPool(vName);
+    if(pool.length > 0) state.vegMethods[vName] = pool[Math.floor(Math.random() * pool.length)];
   });
   
   goToPhase(4);
@@ -4864,17 +6101,6 @@ goToPhase = function(n) {
     setTimeout(drawAllWheels, 100);
   }
 };
-
-// ============================================================
-// SERVICE WORKER REGISTRATION
-// ============================================================
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js')
-      .then(reg => console.log('PrepWeek SW registered:', reg.scope))
-      .catch(err => console.log('SW registration failed:', err));
-  });
-}
 </script>
 </body>
 </html>
