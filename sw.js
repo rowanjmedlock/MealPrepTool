@@ -1,4 +1,4 @@
-const CACHE_NAME = 'prepweek-v2';
+const CACHE_NAME = 'prepweek-v3';
 const ASSETS = [
   '/MealPrepTool/',
   '/MealPrepTool/index.html',
