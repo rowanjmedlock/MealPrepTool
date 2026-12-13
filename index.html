@@ -7,6 +7,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="PrepWeek">
 <title>Prep Week — Meal Prep System</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#D4603A">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..700;1,9..40,300..700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
 <style>
@@ -8767,7 +8770,7 @@ function showSettings() {
       <h4 style="margin-bottom:12px;">Actions</h4>
       <button class="btn btn-outline btn-block" style="margin-bottom:8px;color:var(--red);border-color:var(--red);" onclick="resetToDefaults()">🔄 Reset All Data to Defaults</button>
       <p style="font-size:0.75rem;color:var(--text3);">This resets rotation, sauces, methods, snacks, and rubs to factory defaults. History is preserved.</p>
-      <p style="font-size:0.7rem;color:var(--text3);text-align:center;margin-top:12px;">PrepWeek v12.0.4</p>
+      <p style="font-size:0.7rem;color:var(--text3);text-align:center;margin-top:12px;">PrepWeek v12.0.5</p>
     </div>
   `;
   showModal(html);
@@ -8825,6 +8828,12 @@ goToPhase = function(n) {
     setTimeout(drawAllWheels, 100);
   }
 };
+</script>
+<script>
+// Offline support + updates: sw.js is network-first, so a new deploy shows up the next time the app is opened online
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(e => console.warn('Service worker registration failed', e)); });
+}
 </script>
 </body>
 </html>
